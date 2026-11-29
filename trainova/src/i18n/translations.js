@@ -58,8 +58,7 @@ export const translations = {
     "about.f2": "Search, filter by muscle or status, and sort",
     "about.f3": "See your estimated one-rep max (Epley formula)",
     "about.f4": "Plan your week with the workout planner",
-    "about.stackTitle": "Built with",
-    "about.builtBy": "Built for our web development course by:",
+    "about.builtBy": "Dev Team:",
 
     "nf.text": "Page not found.",
     "nf.back": "Back to workouts",
@@ -175,8 +174,7 @@ export const translations = {
     "about.f2": "البحث والتصفية حسب العضلة أو الحالة والترتيب",
     "about.f3": "عرض الحد الأقصى المقدّر لتكرار واحد (معادلة Epley)",
     "about.f4": "تخطيط أسبوعك بمخطط التمارين",
-    "about.stackTitle": "التقنيات المستخدمة",
-    "about.builtBy": "تم بناؤه لمقرر تطوير الويب على يد:",
+    "about.builtBy": "فريق التطوير:",
 
     "nf.text": "الصفحة غير موجودة.",
     "nf.back": "العودة إلى التمارين",

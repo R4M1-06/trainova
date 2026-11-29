@@ -6,7 +6,6 @@ const team = [
   { name: "Amal AlRaqab", id: "2431983" },
 ];
 const features = ["about.f1", "about.f2", "about.f3", "about.f4"];
-const stack = ["React 18", "Vite", "React Router", "localStorage"];
 
 export default function About() {
   const { t } = useLang();
@@ -21,13 +20,6 @@ export default function About() {
       <section className="card">
         <h2>{t("about.featuresTitle")}</h2>
         <ul>{features.map((k) => <li key={k}>{t(k)}</li>)}</ul>
-      </section>
-
-      <section className="card">
-        <h2>{t("about.stackTitle")}</h2>
-        <div className="chips">
-          {stack.map((s) => <span className="chip" key={s}>{s}</span>)}
-        </div>
       </section>
 
       <section className="card">
