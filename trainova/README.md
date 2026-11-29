@@ -30,4 +30,4 @@ npm run preview
 
 This is a browser-only prototype. It has no server-side authentication, authorization, or cloud storage. Account and workout data are stored in the browser and are removed if its site data is cleared. Do not use real passwords.
 
-Before submission, complete the team and deployment details in `submission-links.txt`, and confirm that each team member has reviewed and understands their work.
+Before submission, add the final revision and confirmed individual contributions to `submission-links.txt`, and confirm that each team member has reviewed and understands their work.
