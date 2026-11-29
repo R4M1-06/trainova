@@ -1,7 +1,9 @@
 Project title: Trainova
 
 Team members (name, student ID):
-Awaiting confirmed team names and IDs.
+Obida Mohannad Khatib — 2440169
+Rami M.Y Alghreeb — 2433727
+Amal AlRaqab — 2431983
 
 Public GitHub repository URL:
 https://github.com/R4M1-06/trainova
