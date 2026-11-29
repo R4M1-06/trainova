@@ -124,3 +124,9 @@ html[dir="rtl"] input::placeholder{text-align:right}
 .lang-fade .page,.lang-fade .nav-bar .brand,.lang-fade .menu-inner,.lang-fade .modal-card{animation:langfade .35s ease}
 .scroll-target,[role="status"]{scroll-margin-top:96px}
 a.btn{display:inline-block;text-decoration:none;margin-top:12px}
+.about{display:grid;gap:16px;max-width:760px;margin:0 auto}
+.about h2{margin-top:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.1);font-weight:600}
+.team-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.member{display:flex;flex-direction:column;gap:4px;padding:14px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.07)}
