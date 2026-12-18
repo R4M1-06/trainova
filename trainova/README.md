@@ -1,33 +1,12 @@
-# Trainova
+# Trainova client
 
-Trainova is a React single-page workout tracker built with Vite.
-
-## Features
-
-- Create a demo account and sign in using a username or email.
-- Add, edit, delete, search, filter, and sort workout sessions.
-- View an estimated one-rep max using the Epley formula.
-- Use the weekly workout planner and switch between English and Arabic.
-- Keep demo accounts and workout data in browser storage.
-
-## Run locally
-
-Requires Node.js 22.12.0 or later. From the project root:
+React + Vite front end of Trainova. See the [main README](../README.md) for the full project,
+setup, environment variables and deployment.
 
 ```sh
 npm install
-npm run dev
+npm run dev      # http://localhost:5173, forwards /api to the API on http://localhost:5000
+npm run build    # production build in dist/
 ```
 
-Build and preview the production version with:
-
-```sh
-npm run build
-npm run preview
-```
-
-## Demo limitations
-
-This is a browser-only prototype. It has no server-side authentication, authorization, or cloud storage. Account and workout data are stored in the browser and are removed if its site data is cleared. Do not use real passwords.
-
-Before submission, add the final revision and confirmed individual contributions to `submission-links.txt`, and confirm that each team member has reviewed and understands their work.
+For a production build that talks to a deployed API, set `VITE_API_URL` (see `.env.example`).

@@ -5,7 +5,7 @@ const team = [
   { name: "Rami M.Y Alghreeb", id: "2433727" },
   { name: "Amal AlRaqab", id: "2431983" },
 ];
-const features = ["about.f1", "about.f2", "about.f3", "about.f4"];
+const features = ["about.f1", "about.f2", "about.f3", "about.f4", "about.f5"];
 
 export default function About() {
   const { t } = useLang();

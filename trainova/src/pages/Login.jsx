@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import Field from "../components/Field.jsx";
-import { verifyLogin } from "../data/localAuth.js";
+import { api, errorKey } from "../api.js";
 import { useLang } from "../i18n/LanguageContext.jsx";
 
 export default function Login({ onSuccess }) {
@@ -23,12 +23,11 @@ export default function Login({ onSuccess }) {
 
     setPending(true);
     try {
-      const email = await verifyLogin(form.identifier, form.password);
-      if (email) onSuccess(email);
-      else setErrors({ form: "err.badLogin" });
-    } catch {
-      setErrors({ form: "err.loginFailed" });
-    } finally {
+      // The server checks the password against its bcrypt hash and sets the session cookie.
+      const { user } = await api.login(form.identifier, form.password);
+      onSuccess(user);
+    } catch (error) {
+      setErrors({ form: error.status === 401 ? "err.badLogin" : errorKey(error) });
       setPending(false);
     }
   }
@@ -40,7 +39,7 @@ export default function Login({ onSuccess }) {
         <Field label={t("login.identifier")} name="identifier" autoComplete="username" value={form.identifier} onChange={change} error={errors.identifier} />
         <Field label={t("login.password")} name="password" type="password" autoComplete="current-password" value={form.password} onChange={change} error={errors.password} />
         {errors.form && <p className="error" role="alert">{t(errors.form)}</p>}
-        <button className="btn" disabled={pending}>{t("login.submit")}</button>
+        <button className="btn" disabled={pending}>{pending ? t("login.pending") : t("login.submit")}</button>
       </form>
       <p>{t("login.noAccount")} <Link to="/register">{t("login.create")}</Link></p>
     </section>

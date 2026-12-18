@@ -1,12 +1,36 @@
-# Optional Render Blueprint. Or set the same values by hand in the Render dashboard.
+# Render Blueprint for both services. You can also create them by hand in the Render dashboard
+# with the same values (see README.md > "Deploying to Render").
 services:
+  # React front end -> Render Static Site
   - type: web
     name: trainova
     runtime: static
     rootDir: trainova
     buildCommand: npm install && npm run build
     staticPublishPath: dist
+    envVars:
+      - key: VITE_API_URL # URL of the API web service, e.g. https://trainova-api.onrender.com (no trailing slash)
+        sync: false
     routes:
-      - type: rewrite   # fixes the 404 when refreshing /login, /about, ...
+      - type: rewrite # fixes the 404 when refreshing /login, /about, ...
         source: /*
         destination: /index.html
+
+  # Express API -> Render Web Service
+  - type: web
+    name: trainova-api
+    runtime: node
+    plan: free
+    rootDir: server
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGODB_URI # MongoDB Atlas connection string
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: CLIENT_ORIGIN # URL of the static site, e.g. https://trainova-sxe1.onrender.com
+        sync: false

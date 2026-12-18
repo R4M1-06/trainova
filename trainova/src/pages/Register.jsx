@@ -1,8 +1,27 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import Field from "../components/Field.jsx";
-import { registerAccount } from "../data/localAuth.js";
+import { api, errorKey } from "../api.js";
 import { useLang } from "../i18n/LanguageContext.jsx";
+
+// Same rules as the server (server/src/models/User.js and server/src/utils/password.js).
+const USERNAME = /^[\p{L}\p{N}._-]{3,30}$/u;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MIN_PASSWORD = 8;
+
+// Turns the server's field errors into translation keys.
+function serverFieldErrors(error) {
+  const keys = {};
+  if (error.status === 409) {
+    if (error.fields.username) keys.username = "err.usernameTaken";
+    if (error.fields.email) keys.email = "err.emailTaken";
+  } else if (error.status === 400) {
+    if (error.fields.username) keys.username = "err.username";
+    if (error.fields.email) keys.email = "err.email";
+    if (error.fields.password) keys.password = "err.passwordInvalid";
+  }
+  return Object.keys(keys).length ? keys : { form: errorKey(error) };
+}
 
 export default function Register({ onSuccess }) {
   const { t } = useLang();
@@ -16,21 +35,24 @@ export default function Register({ onSuccess }) {
     if (pending) return;
     // Errors are translation keys so they follow the language toggle.
     const err = {};
-    if (!form.username.trim() || form.username.includes("@")) err.username = "err.username";
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) err.email = "err.email";
-    if (form.password.length < 6) err.password = "err.passwordShort";
+    if (!USERNAME.test(form.username.trim())) err.username = "err.username";
+    if (!EMAIL.test(form.email.trim())) err.email = "err.email";
+    if (form.password.length < MIN_PASSWORD) err.password = "err.passwordShort";
     if (form.confirm !== form.password) err.confirm = "err.confirm";
     setErrors(err);
     if (Object.keys(err).length) return;
 
     setPending(true);
     try {
-      const errors = await registerAccount(form.username, form.email, form.password);
-      if (Object.keys(errors).length) setErrors(errors);
-      else onSuccess(form.email);
-    } catch {
-      setErrors({ form: "err.registerFailed" });
-    } finally {
+      // The server hashes the password, saves the user and logs them in (session cookie).
+      const { user } = await api.register({
+        username: form.username.trim(),
+        email: form.email.trim(),
+        password: form.password,
+      });
+      onSuccess(user);
+    } catch (error) {
+      setErrors(serverFieldErrors(error));
       setPending(false);
     }
   }
@@ -45,7 +67,7 @@ export default function Register({ onSuccess }) {
         <Field label={t("reg.password")} name="password" type="password" autoComplete="new-password" value={form.password} onChange={change} error={errors.password} />
         <Field label={t("reg.confirm")} name="confirm" type="password" autoComplete="new-password" value={form.confirm} onChange={change} error={errors.confirm} />
         {errors.form && <p className="error" role="alert">{t(errors.form)}</p>}
-        <button className="btn" disabled={pending}>{t("reg.submit")}</button>
+        <button className="btn" disabled={pending}>{pending ? t("reg.pending") : t("reg.submit")}</button>
       </form>
       <p>{t("reg.haveAccount")} <Link to="/login">{t("reg.login")}</Link></p>
     </section>

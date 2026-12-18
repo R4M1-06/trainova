@@ -1,0 +1,59 @@
+// Every call to the Express API goes through this file.
+//
+// VITE_API_URL is the API's address, e.g. https://trainova-api.onrender.com (set at build time).
+// When it is empty the app calls /api on its own origin; in development the Vite server forwards
+// those requests to the local API (see vite.config.js).
+const API_URL = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
+
+// A failed request. status is the HTTP status (0 when the server could not be reached) and
+// fields maps a form field to the server's message for it.
+export class ApiError extends Error {
+  constructor(status, message, fields = {}) {
+    super(message);
+    this.status = status;
+    this.fields = fields;
+  }
+}
+
+async function request(method, path, body) {
+  let response;
+  try {
+    response = await fetch(`${API_URL}/api${path}`, {
+      method,
+      credentials: "include", // send the session cookie, also to an API on another domain
+      headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError(0, "Network error");
+  }
+  if (response.status === 204) return null;
+  const data = await response.json().catch(() => null);
+  if (!response.ok) throw new ApiError(response.status, data?.error || response.statusText, data?.fields || {});
+  return data;
+}
+
+export const api = {
+  me: () => request("GET", "/auth/me"),
+  register: (values) => request("POST", "/auth/register", values),
+  login: (identifier, password) => request("POST", "/auth/login", { identifier, password }),
+  logout: () => request("POST", "/auth/logout", {}),
+
+  listWorkouts: () => request("GET", "/workouts"),
+  getWorkout: (id) => request("GET", `/workouts/${id}`),
+  createWorkout: (values) => request("POST", "/workouts", values),
+  updateWorkout: (id, values) => request("PUT", `/workouts/${id}`, values),
+  deleteWorkout: (id) => request("DELETE", `/workouts/${id}`),
+};
+
+// Translation key (see i18n/translations.js) describing a failed request.
+export function errorKey(error) {
+  switch (error instanceof ApiError ? error.status : -1) {
+    case 0: return "err.network";
+    case 401: return "err.sessionExpired";
+    case 403: return "err.forbidden";
+    case 404: return "err.notFound";
+    case 429: return "err.tooMany";
+    default: return "err.server";
+  }
+}

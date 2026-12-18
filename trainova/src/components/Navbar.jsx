@@ -3,22 +3,29 @@ import { NavLink } from "react-router-dom";
 import LanguageToggle from "./LanguageToggle.jsx";
 import { useLang } from "../i18n/LanguageContext.jsx";
 
-const links = [
+// Visitors see links to log in or register; logged-in users see their name and a log out button.
+const visitorLinks = [
+  ["/", "nav.workouts"],
+  ["/about", "nav.about"],
+  ["/login", "nav.login"],
+  ["/register", "nav.register"],
+];
+const memberLinks = [
   ["/", "nav.workouts"],
   ["/about", "nav.about"],
 ];
 
-export default function Navbar({ signedIn, onLogout }) {
+export default function Navbar({ user, onLogout }) {
   const { t } = useLang();
   const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const links = user ? memberLinks : visitorLinks;
 
+  // Close the menu and the dialog whenever someone logs in or out.
   useEffect(() => {
-    if (!signedIn) {
-      setOpen(false);
-      setConfirming(false);
-    }
-  }, [signedIn]);
+    setOpen(false);
+    setConfirming(false);
+  }, [user?.id]);
 
   useEffect(() => {
     const onKey = (event) => {
@@ -42,41 +49,43 @@ export default function Navbar({ signedIn, onLogout }) {
         <div className="nav-bar">
           <span className="brand">Trainova</span>
           <div className="nav-actions">
+            {user && <span className="user-chip" title={t("nav.signedInAs", { name: user.username })}>@{user.username}</span>}
             <LanguageToggle />
-            {signedIn && (
-              <button
-                type="button"
-                className={`burger${open ? " open" : ""}`}
-                aria-label={open ? t("nav.closeMenu") : t("nav.openMenu")}
-                aria-expanded={open}
-                aria-controls="main-menu"
-                onClick={() => setOpen(!open)}
-              >
-                <i /><i /><i />
-              </button>
-            )}
+            <button
+              type="button"
+              className={`burger${open ? " open" : ""}`}
+              aria-label={open ? t("nav.closeMenu") : t("nav.openMenu")}
+              aria-expanded={open}
+              aria-controls="main-menu"
+              onClick={() => setOpen(!open)}
+            >
+              <i /><i /><i />
+            </button>
           </div>
         </div>
-        {signedIn && (
-          <div id="main-menu" className={`menu${open ? " open" : ""}`}>
-            <nav className="menu-inner" aria-label={t("nav.main")}>
-              {links.map(([to, key]) => (
-                <NavLink
-                  key={to}
-                  to={to}
-                  end={to === "/"}
-                  onClick={() => setOpen(false)}
-                  className={({ isActive }) => (isActive ? "active" : "")}
-                >
-                  {t(key)}
-                </NavLink>
-              ))}
-              <button className="logout" type="button" onClick={() => setConfirming(true)}>
-                {t("nav.logout")}
-              </button>
-            </nav>
-          </div>
-        )}
+        <div id="main-menu" className={`menu${open ? " open" : ""}`}>
+          <nav className="menu-inner" aria-label={t("nav.main")}>
+            {links.map(([to, key]) => (
+              <NavLink
+                key={to}
+                to={to}
+                end={to === "/"}
+                onClick={() => setOpen(false)}
+                className={({ isActive }) => (isActive ? "active" : "")}
+              >
+                {t(key)}
+              </NavLink>
+            ))}
+            {user && (
+              <div className="menu-account">
+                <span className="menu-user">{t("nav.signedInAs", { name: user.username })}</span>
+                <button className="logout" type="button" onClick={() => setConfirming(true)}>
+                  {t("nav.logout")}
+                </button>
+              </div>
+            )}
+          </nav>
+        </div>
       </header>
 
       {confirming && (

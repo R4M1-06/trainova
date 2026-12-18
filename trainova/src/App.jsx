@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
-import { Link, Navigate, Route, Routes } from "react-router-dom";
+import { Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import Navbar from "./components/Navbar.jsx";
+import Loading from "./components/Loading.jsx";
 import WorkoutList from "./pages/WorkoutList.jsx";
 import Login from "./pages/Login.jsx";
 import Register from "./pages/Register.jsx";
 import About from "./pages/About.jsx";
-import { currentSession, sessionKey } from "./data/localAuth.js";
+import { api, errorKey } from "./api.js";
 import { LanguageProvider, useLang } from "./i18n/LanguageContext.jsx";
 
 function NotFound() {
@@ -19,42 +20,67 @@ function NotFound() {
 }
 
 function AppShell() {
-  const [session, setSession] = useState(currentSession);
+  const { t } = useLang();
+  const { pathname } = useLocation();
+  // user is the logged-in user ({ id, username, email }) or null for a visitor.
+  const [user, setUser] = useState(null);
+  const [checking, setChecking] = useState(true);
+  // A translation key shown under the navigation, e.g. after logging out.
+  const [notice, setNotice] = useState("");
 
+  // On first load, ask the API whether the session cookie belongs to a logged-in user.
   useEffect(() => {
-    const syncSession = () => setSession(currentSession());
-    window.addEventListener("storage", syncSession);
-    return () => window.removeEventListener("storage", syncSession);
+    let active = true;
+    api.me()
+      .then((data) => active && setUser(data.user))
+      .catch(() => active && setUser(null)) // server unreachable: continue as a visitor
+      .finally(() => active && setChecking(false));
+    return () => { active = false; };
   }, []);
 
-  function signIn(email) {
-    const normalizedEmail = email.trim().toLowerCase();
-    localStorage.setItem(sessionKey, normalizedEmail);
-    setSession(normalizedEmail);
+  // A notice belongs to the page it was shown on.
+  useEffect(() => setNotice(""), [pathname]);
+
+  function signIn(loggedInUser) {
+    setUser(loggedInUser);
   }
 
-  function signOut() {
-    localStorage.removeItem(sessionKey);
-    setSession(null);
+  async function signOut() {
+    try {
+      await api.logout();
+      setUser(null);
+      setNotice("msg.loggedOut");
+    } catch (error) {
+      setNotice(errorKey(error));
+    }
+  }
+
+  // Called when the API answers 401: the session ended (expired, or logged out in another tab).
+  function sessionExpired() {
+    setUser(null);
+    setNotice("err.sessionExpired");
   }
 
   return (
     <>
-      <Navbar signedIn={!!session} onLogout={signOut} />
+      <Navbar user={user} onLogout={signOut} />
       <main className="page">
-        {session ? (
-          <Routes>
-            <Route path="/" element={<WorkoutList key={session} account={session} />} />
-            <Route path="/about" element={<About />} />
-            <Route path="/login" element={<Navigate to="/" replace />} />
-            <Route path="/register" element={<Navigate to="/" replace />} />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
+        {notice && (
+          <div className="card notice" role="status">
+            <p>{t(notice)}</p>
+            <button type="button" className="notice-close" aria-label={t("notice.close")} onClick={() => setNotice("")}>×</button>
+          </div>
+        )}
+        {checking ? (
+          <Loading label={t("loading.session")} />
         ) : (
           <Routes>
-            <Route path="/login" element={<Login onSuccess={signIn} />} />
-            <Route path="/register" element={<Register onSuccess={signIn} />} />
-            <Route path="*" element={<Navigate to="/login" replace />} />
+            {/* key: start the list fresh when someone logs in or out */}
+            <Route path="/" element={<WorkoutList key={user?.id ?? "guest"} user={user} onSessionExpired={sessionExpired} />} />
+            <Route path="/about" element={<About />} />
+            <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login onSuccess={signIn} />} />
+            <Route path="/register" element={user ? <Navigate to="/" replace /> : <Register onSuccess={signIn} />} />
+            <Route path="*" element={<NotFound />} />
           </Routes>
         )}
       </main>
