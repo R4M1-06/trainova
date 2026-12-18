@@ -7,7 +7,7 @@ import { useLang } from "../i18n/LanguageContext.jsx";
 // Same rules as the server (server/src/models/User.js and server/src/utils/password.js).
 const USERNAME = /^[\p{L}\p{N}._-]{3,30}$/u;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const MIN_PASSWORD = 8;
+const MIN_PASSWORD = 12;
 
 // Turns the server's field errors into translation keys.
 function serverFieldErrors(error) {
@@ -18,16 +18,19 @@ function serverFieldErrors(error) {
   } else if (error.status === 400) {
     if (error.fields.username) keys.username = "err.username";
     if (error.fields.email) keys.email = "err.email";
-    if (error.fields.password) keys.password = "err.passwordInvalid";
+    if (error.fields.password) keys.password = error.fields.password.includes("less common") ? "err.passwordCommon" : "err.passwordInvalid";
   }
   return Object.keys(keys).length ? keys : { form: errorKey(error) };
 }
 
-export default function Register({ onSuccess }) {
+export default function Register() {
   const { t } = useLang();
   const [form, setForm] = useState({ username: "", email: "", password: "", confirm: "" });
   const [errors, setErrors] = useState({});
   const [pending, setPending] = useState(false);
+  const [emailSent, setEmailSent] = useState(false);
+  const [deliveryFailed, setDeliveryFailed] = useState(false);
+  const [resending, setResending] = useState(false);
   const change = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
   async function submit(e) {
@@ -44,17 +47,50 @@ export default function Register({ onSuccess }) {
 
     setPending(true);
     try {
-      // The server hashes the password, saves the user and logs them in (session cookie).
-      const { user } = await api.register({
+      // The server hashes the password and emails a verification link before login is allowed.
+      await api.register({
         username: form.username.trim(),
         email: form.email.trim(),
         password: form.password,
       });
-      onSuccess(user);
+      setEmailSent(true);
     } catch (error) {
+      if (error.code === "email_delivery_failed") {
+        setEmailSent(true);
+        setDeliveryFailed(true);
+        setPending(false);
+        return;
+      }
       setErrors(serverFieldErrors(error));
       setPending(false);
     }
+  }
+
+  async function resendVerification() {
+    setResending(true);
+    try {
+      await api.resendVerification(form.email.trim());
+      setEmailSent(true);
+      setDeliveryFailed(false);
+    } catch (error) {
+      setErrors({ form: errorKey(error) });
+    } finally {
+      setResending(false);
+    }
+  }
+
+  if (emailSent) {
+    return (
+      <section className="card narrow auth-card">
+        <h1>{t("reg.checkEmail")}</h1>
+        <p>{t(deliveryFailed ? "reg.deliveryFailed" : "reg.verifyNote", { email: form.email.trim() })}</p>
+        <button className="btn" type="button" onClick={resendVerification} disabled={resending}>
+          {resending ? t("reg.resending") : t("reg.resend")}
+        </button>
+        {errors.form && <p className="error" role="alert">{t(errors.form)}</p>}
+        <p><Link to="/login">{t("reg.login")}</Link></p>
+      </section>
+    );
   }
 
   return (

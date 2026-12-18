@@ -28,11 +28,13 @@ let demo = await User.findOne({ username: "demo" });
 let password = null;
 if (!demo || givenPassword) {
   password = givenPassword || randomBytes(9).toString("base64url");
-  demo ??= new User({ username: "demo", email: "demo@example.com" });
+  demo ??= new User({ username: "demo", email: "demo@example.com", emailVerified: true });
+  demo.emailVerified = true;
   demo.passwordHash = await hashPassword(password);
-  await demo.save();
 }
 
+demo.emailVerified = true;
+await demo.save();
 await Workout.deleteMany({ owner: demo._id });
 await Workout.create(seedWorkouts.map((workout) => ({ ...workout, owner: demo._id })));
 

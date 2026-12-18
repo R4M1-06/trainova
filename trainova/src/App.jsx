@@ -6,6 +6,9 @@ import WorkoutList from "./pages/WorkoutList.jsx";
 import Login from "./pages/Login.jsx";
 import Register from "./pages/Register.jsx";
 import About from "./pages/About.jsx";
+import VerifyEmail from "./pages/VerifyEmail.jsx";
+import ForgotPassword from "./pages/ForgotPassword.jsx";
+import ResetPassword from "./pages/ResetPassword.jsx";
 import { api, errorKey } from "./api.js";
 import { LanguageProvider, useLang } from "./i18n/LanguageContext.jsx";
 
@@ -25,15 +28,21 @@ function AppShell() {
   // user is the logged-in user ({ id, username, email }) or null for a visitor.
   const [user, setUser] = useState(null);
   const [checking, setChecking] = useState(true);
+  const [initialWorkoutPage, setInitialWorkoutPage] = useState(null);
+  const [initialWorkoutError, setInitialWorkoutError] = useState("");
   // A translation key shown under the navigation, e.g. after logging out.
   const [notice, setNotice] = useState("");
 
   // On first load, ask the API whether the session cookie belongs to a logged-in user.
   useEffect(() => {
     let active = true;
-    api.me()
-      .then((data) => active && setUser(data.user))
-      .catch(() => active && setUser(null)) // server unreachable: continue as a visitor
+    Promise.allSettled([api.me(), api.listWorkouts()])
+      .then(([session, workouts]) => {
+        if (!active) return;
+        setUser(session.status === "fulfilled" ? session.value.user : null);
+        if (workouts.status === "fulfilled") setInitialWorkoutPage(workouts.value);
+        else setInitialWorkoutError(errorKey(workouts.reason));
+      })
       .finally(() => active && setChecking(false));
     return () => { active = false; };
   }, []);
@@ -76,10 +85,13 @@ function AppShell() {
         ) : (
           <Routes>
             {/* key: start the list fresh when someone logs in or out */}
-            <Route path="/" element={<WorkoutList key={user?.id ?? "guest"} user={user} onSessionExpired={sessionExpired} />} />
+            <Route path="/" element={<WorkoutList key={user?.id ?? "guest"} user={user} onSessionExpired={sessionExpired} initialPage={initialWorkoutPage} initialError={initialWorkoutError} />} />
             <Route path="/about" element={<About />} />
             <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login onSuccess={signIn} />} />
-            <Route path="/register" element={user ? <Navigate to="/" replace /> : <Register onSuccess={signIn} />} />
+            <Route path="/register" element={user ? <Navigate to="/" replace /> : <Register />} />
+            <Route path="/verify-email" element={<VerifyEmail />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         )}

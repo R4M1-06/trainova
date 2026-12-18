@@ -25,6 +25,12 @@ const userSchema = new mongoose.Schema(
     // bcrypt hash of the password. The plain password is never stored.
     // select: false means queries leave it out unless they explicitly ask for "+passwordHash".
     passwordHash: { type: String, required: true, select: false },
+    emailVerified: { type: Boolean, default: false },
+    emailVerificationTokenHash: { type: String, select: false },
+    emailVerificationExpiresAt: { type: Date, select: false },
+    passwordResetTokenHash: { type: String, select: false },
+    passwordResetExpiresAt: { type: Date, select: false },
+    sessionVersion: { type: Number, default: 0 },
   },
   {
     timestamps: true,
@@ -35,6 +41,11 @@ const userSchema = new mongoose.Schema(
       transform(doc, ret) {
         delete ret._id;
         delete ret.passwordHash;
+        delete ret.emailVerificationTokenHash;
+        delete ret.emailVerificationExpiresAt;
+        delete ret.passwordResetTokenHash;
+        delete ret.passwordResetExpiresAt;
+        delete ret.sessionVersion;
         return ret;
       },
     },

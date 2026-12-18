@@ -27,7 +27,7 @@ export default function Login({ onSuccess }) {
       const { user } = await api.login(form.identifier, form.password);
       onSuccess(user);
     } catch (error) {
-      setErrors({ form: error.status === 401 ? "err.badLogin" : errorKey(error) });
+      setErrors({ form: error.code === "email_not_verified" ? "err.emailNotVerified" : error.status === 401 ? "err.badLogin" : errorKey(error) });
       setPending(false);
     }
   }
@@ -41,6 +41,7 @@ export default function Login({ onSuccess }) {
         {errors.form && <p className="error" role="alert">{t(errors.form)}</p>}
         <button className="btn" disabled={pending}>{pending ? t("login.pending") : t("login.submit")}</button>
       </form>
+      <p><Link to="/forgot-password">{t("login.forgot")}</Link></p>
       <p>{t("login.noAccount")} <Link to="/register">{t("login.create")}</Link></p>
     </section>
   );

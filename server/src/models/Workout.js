@@ -52,7 +52,7 @@ const workoutSchema = new mongoose.Schema(
       enum: { values: STATUSES, message: `Status must be one of: auto, ${STATUSES.join(", ")}.` },
     },
     // The user who created the record. Only this user may update or delete it.
-    owner: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, index: true },
+    owner: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
   },
   {
     timestamps: true,
@@ -66,6 +66,15 @@ const workoutSchema = new mongoose.Schema(
     },
   }
 );
+
+workoutSchema.index({ date: -1, createdAt: -1, _id: -1 });
+workoutSchema.index({ owner: 1, date: -1, createdAt: -1, _id: -1 });
+workoutSchema.index(
+  { owner: 1, exercise: 1, date: -1, createdAt: -1 },
+  { collation: { locale: "en", strength: 2 } }
+);
+workoutSchema.index({ weight: -1, _id: 1 });
+workoutSchema.index({ e1rm: -1, _id: 1 });
 
 workoutSchema.pre("validate", function () {
   if (Array.isArray(this.sets) && Number.isFinite(this.weight)) {
