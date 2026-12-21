@@ -235,28 +235,28 @@ export default function WorkoutList({ user, onSessionExpired }) {
 
       <div className="controls">
         <label className="field">{t("list.search")}
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("list.searchPh")} />
+          <input id="workout-search" name="workoutSearch" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("list.searchPh")} />
         </label>
         <label className="field">{t("list.muscle")}
-          <select value={activeMuscle} onChange={(e) => setMuscle(e.target.value)}>
+          <select id="workout-muscle" name="muscle" value={activeMuscle} onChange={(e) => setMuscle(e.target.value)}>
             {muscles.map((m) => <option key={m} value={m}>{m === "all" ? t("list.all") : tx("muscle", m)}</option>)}
           </select>
         </label>
         <label className="field">{t("list.status")}
-          <select value={status} onChange={(e) => setStatus(e.target.value)}>
+          <select id="workout-status" name="status" value={status} onChange={(e) => setStatus(e.target.value)}>
             {statuses.map((s) => <option key={s} value={s}>{s === "all" ? t("list.all") : tx("status", s)}</option>)}
           </select>
         </label>
         {user && (
           <label className="field">{t("list.owner")}
-            <select value={owner} onChange={(e) => setOwner(e.target.value)}>
+            <select id="workout-owner" name="owner" value={owner} onChange={(e) => setOwner(e.target.value)}>
               <option value="all">{t("list.ownerAll")}</option>
               <option value="mine">{t("list.ownerMine")}</option>
             </select>
           </label>
         )}
         <label className="field">{t("list.sort")}
-          <select value={sort} onChange={(e) => setSort(e.target.value)}>
+          <select id="workout-sort" name="sort" value={sort} onChange={(e) => setSort(e.target.value)}>
             {sortOptions.map((option) => <option key={option} value={option}>{t(`sort.${option}`)}</option>)}
           </select>
         </label>
