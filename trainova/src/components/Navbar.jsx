@@ -79,6 +79,9 @@ export default function Navbar({ user, onLogout }) {
             {user && (
               <div className="menu-account">
                 <span className="menu-user">{t("nav.signedInAs", { name: user.username })}</span>
+                <NavLink to="/change-password" onClick={() => setOpen(false)}>
+                  {t("nav.changePassword")}
+                </NavLink>
                 <button className="logout" type="button" onClick={() => setConfirming(true)}>
                   {t("nav.logout")}
                 </button>

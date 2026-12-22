@@ -210,9 +210,7 @@ router.post("/password-reset", accountEmailLimiter, emailAddressLimiter, async (
     return res.json({ message: "If the account exists, a password reset email will be sent." });
   }
 
-  // No mail provider is configured. Return the short-lived reset token only as a
-  // direct fallback so the app remains usable; SMTP remains the secure channel.
-  res.json({ message: "Email delivery is unavailable. Use this reset link.", resetToken: token });
+  res.json({ message: "If the account exists, a password reset email will be sent." });
 });
 
 router.post("/password-reset/confirm", async (req, res) => {
@@ -234,6 +232,32 @@ router.post("/password-reset/confirm", async (req, res) => {
   user.sessionVersion += 1;
   await user.save();
   res.json({ message: "Password reset. You can now log in." });
+});
+
+router.post("/password-change", async (req, res) => {
+  const { userId } = req.session;
+  const user = userId ? await User.findById(userId).select("+passwordHash") : null;
+  if (!user) return res.status(401).json({ error: "Please log in again." });
+
+  const currentPassword = typeof req.body?.currentPassword === "string" ? req.body.currentPassword : "";
+  const newPassword = typeof req.body?.newPassword === "string" ? req.body.newPassword : "";
+  if (!(await verifyPassword(currentPassword, user.passwordHash))) {
+    return res.status(400).json({ error: "Current password is incorrect.", fields: { currentPassword: "Incorrect password." } });
+  }
+
+  const passwordError = checkPassword(newPassword);
+  if (passwordError) {
+    return res.status(400).json({ error: "Choose a stronger password.", fields: { newPassword: passwordError } });
+  }
+  if (currentPassword === newPassword) {
+    return res.status(400).json({ error: "Choose a different password.", fields: { newPassword: "Choose a different password." } });
+  }
+
+  user.passwordHash = await hashPassword(newPassword);
+  user.sessionVersion += 1;
+  await user.save();
+  await endUserSession(req, res);
+  res.status(204).end();
 });
 
 // POST /api/auth/logout -> 204, the session is deleted from the database and the cookie is cleared

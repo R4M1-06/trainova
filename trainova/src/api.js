@@ -45,6 +45,7 @@ export const api = {
   login: (identifier, password) => request("POST", "/auth/login", { identifier, password }),
   requestPasswordReset: (email) => request("POST", "/auth/password-reset", { email }),
   resetPassword: (token, password) => request("POST", "/auth/password-reset/confirm", { token, password }),
+  changePassword: (currentPassword, newPassword) => request("POST", "/auth/password-change", { currentPassword, newPassword }),
   logout: () => request("POST", "/auth/logout", {}),
 
   listWorkouts: (filters = {}) => {

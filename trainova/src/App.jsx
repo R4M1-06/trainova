@@ -9,6 +9,7 @@ import About from "./pages/About.jsx";
 import VerifyEmail from "./pages/VerifyEmail.jsx";
 import ForgotPassword from "./pages/ForgotPassword.jsx";
 import ResetPassword from "./pages/ResetPassword.jsx";
+import ChangePassword from "./pages/ChangePassword.jsx";
 import { api, errorKey } from "./api.js";
 import { LanguageProvider, useLang } from "./i18n/LanguageContext.jsx";
 
@@ -95,6 +96,7 @@ function AppShell() {
             <Route path="/verify-email" element={<VerifyEmail />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/reset-password" element={<ResetPassword />} />
+            <Route path="/change-password" element={user ? <ChangePassword /> : <Navigate to="/login" replace />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         )}
