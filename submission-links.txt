@@ -18,4 +18,6 @@ Deployed API base URL:
 https://trainova-api-rami.onrender.com/api
 
 Individual contribution details:
-Awaiting confirmation of actual work performed by each student.
+- Rami M.Y Alghreeb (2433727): Milestone 1 React + Vite SPA prototype, routing, WorkoutPlanner, glassmorphism theme, English/Arabic i18n, Render SPA fallback and submission docs; Milestone 2 API/auth hardening (email verification, password reset/change, SMTP-optional flows, MongoDB rate-limit store, server tests), deployed API startup fixes, demo seeding, and submission doc updates.
+- Amal AlRaqab (2431983): Milestone 1 auth and workout CRUD forms; Milestone 2 initial Express/Mongoose backend push, client API integration, MongoDB Atlas setup, Render deployment and CORS setup (trainova-wjqy / trainova-1), and WorkoutForm Weight (kg) field alignment fix.
+- Obida Mohannad Khatib (2440169): Milestone 1 About page implementation, styling, Arabic translation, and PR #1 merge; Milestone 2 WorkoutList filter control id/name accessibility updates.

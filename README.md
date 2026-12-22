@@ -197,10 +197,16 @@ git archive --format=zip -o trainova.zip HEAD
 
 ## Contributions
 
-To be completed by the team: what each student implemented and reviewed (see the git history).
+Based on the repository git history:
 
-- **Obida Mohannad Khatib (2440169):** _to be completed_
-- **Rami M.Y Alghreeb (2433727):** _to be completed_
-- **Amal AlRaqab (2431983):** _to be completed_
+- **Rami M.Y Alghreeb (`R4M1-06`, 2433727):**
+  - *Milestone 1:* Built the initial React + Vite SPA prototype (`WorkoutList`, `WorkoutCard`, `Navbar`, `Field`, routing, mock data, Render config), added the weekly `WorkoutPlanner` and exercise library, designed the glassmorphism theme and responsive menu/modal, added English/Arabic internationalization (`LanguageContext`, `LanguageToggle`, `translations`), configured Render SPA fallback and assets, and prepared Milestone 1 submission docs.
+  - *Milestone 2:* Hardened authentication and the Express API (email verification, forgot/reset/change password flows, SMTP-optional account flows, MongoDB-backed rate-limit store, server tests, security headers), fixed deployed API startup handling, seeded live demo data, and updated deployment documentation and submission links (`trainova-sxe1` / `trainova-api-rami`).
+- **Amal AlRaqab (`amal alraqab`, 2431983):**
+  - *Milestone 1:* Implemented browser-based account registration, login, and logout (`localAuth.js`, `Login`, `Register`, `App`, `Navbar`), workout creation, editing, and deletion (`WorkoutForm`, `WorkoutList`, `WorkoutCard`), and updated project documentation.
+  - *Milestone 2:* Integrated and pushed the initial Express 5 + Mongoose backend (`server/`), session authentication, owner-enforced CRUD routes, and React API integration (`api.js`); set up MongoDB Atlas and deployed a working Render pair (`trainova-wjqy` / `trainova-1`) with CORS configuration; and aligned the `WorkoutForm` `Weight (kg)` field with the rest of the row (plus `placeholder` hint and `align-items: start`).
+- **Obida Mohannad Khatib (`Obida Khatib`, 2440169):**
+  - *Milestone 1:* Built and styled the `About` page with project overview, feature list, and team section, translated it into Arabic (`About.jsx`, `translations.js`, `index.css`), and merged PR #1 into `main`.
+  - *Milestone 2:* Added explicit `id` and `name` attributes to the workout filter controls in `WorkoutList.jsx` for improved accessibility and form semantics.
 
 AI assistance is declared in [AI-USE.md](AI-USE.md).

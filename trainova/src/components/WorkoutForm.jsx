@@ -75,7 +75,7 @@ export default function WorkoutForm({ workout, muscles, saving, serverErrors = {
             </select>
             {shown.muscle && <span className="error" role="alert">{t(shown.muscle)}</span>}
           </label>
-          <Field label={t("form.weight")} name="weight" type="number" min="0" step="any" value={form.weight} onChange={change} error={shown.weight} />
+          <Field label={t("form.weight")} name="weight" type="number" min="0" step="any" placeholder={t("form.weightPh")} value={form.weight} onChange={change} error={shown.weight} />
           <label className="field">{t("form.status")}
             <select name="status" value={form.status} onChange={change}>
               {statusOptions.map((status) => (

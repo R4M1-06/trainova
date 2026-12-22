@@ -13,7 +13,7 @@ h3{margin:0;font-size:1.05rem}
 .nav a.active{background:var(--accent);color:var(--on-accent)}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px}
 .narrow{max-width:420px;margin:0 auto}
-.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:12px}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:12px;align-items:start}
 .field{display:flex;flex-direction:column;gap:4px;font-size:.9rem;color:var(--muted);margin-bottom:12px}
 .controls .field{margin-bottom:0}
 input,select{font:inherit;padding:9px 10px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
