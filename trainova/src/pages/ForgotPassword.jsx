@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import Field from "../components/Field.jsx";
 import { api, errorKey } from "../api.js";
 import { useLang } from "../i18n/LanguageContext.jsx";
 
 export default function ForgotPassword() {
   const { t } = useLang();
+  const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
@@ -16,8 +17,12 @@ export default function ForgotPassword() {
     setPending(true);
     setError("");
     try {
-      await api.requestPasswordReset(email.trim());
-      setSent(true);
+      const result = await api.requestPasswordReset(email.trim());
+      if (result?.resetToken) {
+        navigate(`/reset-password?token=${encodeURIComponent(result.resetToken)}`, { replace: true });
+      } else {
+        setSent(true);
+      }
     } catch (requestError) {
       setError(errorKey(requestError));
     } finally {

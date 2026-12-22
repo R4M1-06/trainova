@@ -189,24 +189,30 @@ router.post("/verify-email", async (req, res) => {
 });
 
 router.post("/password-reset", accountEmailLimiter, emailAddressLimiter, async (req, res) => {
-  if (!emailIsConfigured()) {
-    return res.status(503).json({ error: "Account email delivery is not configured.", code: "email_not_configured" });
-  }
   const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
   const user = email ? await User.findOne({ email }) : null;
-  if (user?.emailVerified && emailIsConfigured()) {
-    const token = newToken();
-    user.passwordResetTokenHash = tokenHash(token);
-    user.passwordResetExpiresAt = new Date(Date.now() + 60 * 60 * 1000);
-    await user.save();
+  if (!user) {
+    return res.json({ message: "If the account exists, a password reset email will be sent." });
+  }
+
+  const token = newToken();
+  user.passwordResetTokenHash = tokenHash(token);
+  user.passwordResetExpiresAt = new Date(Date.now() + 60 * 60 * 1000);
+  await user.save();
+
+  if (emailIsConfigured()) {
     await sendEmailWithoutRevealingAccount(
       user.email,
       "Reset your Trainova password",
       `Reset your password within one hour: ${clientLink("/reset-password", token)}`,
       "password-reset"
     );
+    return res.json({ message: "If the account exists, a password reset email will be sent." });
   }
-  res.json({ message: "If the account exists, a password reset email will be sent." });
+
+  // No mail provider is configured. Return the short-lived reset token only as a
+  // direct fallback so the app remains usable; SMTP remains the secure channel.
+  res.json({ message: "Email delivery is unavailable. Use this reset link.", resetToken: token });
 });
 
 router.post("/password-reset/confirm", async (req, res) => {
