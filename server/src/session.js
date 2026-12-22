@@ -1,5 +1,6 @@
 import session from "express-session";
 import MongoStore from "connect-mongo";
+import mongoose from "mongoose";
 import { config, isProduction } from "./config.js";
 
 export const SESSION_COOKIE = "trainova.sid";
@@ -27,7 +28,7 @@ export function sessionMiddleware() {
     saveUninitialized: false, // no cookie until the user logs in
     cookie: { ...cookieOptions, maxAge: SEVEN_DAYS_MS },
     store: MongoStore.create({
-      mongoUrl: config.mongoUri,
+      client: mongoose.connection.getClient(),
       collectionName: "sessions",
       ttl: SEVEN_DAYS_MS / 1000, // MongoDB deletes expired sessions automatically
       touchAfter: 24 * 60 * 60, // refresh the expiry at most once a day
@@ -42,6 +43,7 @@ export function startUserSession(req, user) {
     req.session.regenerate((err) => {
       if (err) return reject(err);
       req.session.userId = user.id;
+      req.session.sessionVersion = user.sessionVersion || 0;
       req.session.save((saveErr) => (saveErr ? reject(saveErr) : resolve()));
     });
   });

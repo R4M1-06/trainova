@@ -6,6 +6,8 @@ import Workout from "./models/Workout.js";
 
 try {
   await mongoose.connect(config.mongoUri);
+  await User.updateMany({ emailVerified: { $exists: false } }, { $set: { emailVerified: true } });
+  await mongoose.connection.db.collection("rateLimitCounters").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
   await Promise.all([User.init(), Workout.init()]); // make sure the unique indexes exist
   console.log("Connected to MongoDB");
 } catch (err) {

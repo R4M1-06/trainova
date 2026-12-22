@@ -8,10 +8,11 @@ const API_URL = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
 // A failed request. status is the HTTP status (0 when the server could not be reached) and
 // fields maps a form field to the server's message for it.
 export class ApiError extends Error {
-  constructor(status, message, fields = {}) {
+  constructor(status, message, fields = {}, code = "") {
     super(message);
     this.status = status;
     this.fields = fields;
+    this.code = code;
   }
 }
 
@@ -29,17 +30,28 @@ async function request(method, path, body) {
   }
   if (response.status === 204) return null;
   const data = await response.json().catch(() => null);
-  if (!response.ok) throw new ApiError(response.status, data?.error || response.statusText, data?.fields || {});
+  if (!response.ok) throw new ApiError(response.status, data?.error || response.statusText, data?.fields || {}, data?.code || "");
   return data;
 }
 
 export const api = {
   me: () => request("GET", "/auth/me"),
   register: (values) => request("POST", "/auth/register", values),
+  resendVerification: (email) => request("POST", "/auth/resend-verification", { email }),
+  verifyEmail: (token) => request("POST", "/auth/verify-email", { token }),
   login: (identifier, password) => request("POST", "/auth/login", { identifier, password }),
+  requestPasswordReset: (email) => request("POST", "/auth/password-reset", { email }),
+  resetPassword: (token, password) => request("POST", "/auth/password-reset/confirm", { token, password }),
   logout: () => request("POST", "/auth/logout", {}),
 
-  listWorkouts: () => request("GET", "/workouts"),
+  listWorkouts: (filters = {}) => {
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries(filters)) {
+      if (value !== undefined && value !== null && value !== "") params.set(key, String(value));
+    }
+    const query = params.toString();
+    return request("GET", `/workouts${query ? `?${query}` : ""}`);
+  },
   getWorkout: (id) => request("GET", `/workouts/${id}`),
   createWorkout: (values) => request("POST", "/workouts", values),
   updateWorkout: (id, values) => request("PUT", `/workouts/${id}`, values),

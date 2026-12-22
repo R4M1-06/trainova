@@ -24,9 +24,9 @@ after that can take up to a minute; the app shows a "server may be waking up" me
 - **Server:** Node.js 22+, Express 5, Mongoose 9
 - **Database:** MongoDB (MongoDB Atlas in production)
 - **Authentication:** express-session with sessions stored in MongoDB (connect-mongo), HTTP-only
-  session cookie, passwords hashed with bcrypt (bcryptjs, 12 rounds)
-- **Security middleware:** helmet (security headers), cors (only the client origin, with credentials),
-  express-rate-limit (login and registration attempts)
+  session cookie, verified email, password reset and bcrypt password hashes (12 rounds)
+- **Security middleware:** helmet, allowlisted CORS plus explicit Origin checks, persistent MongoDB
+  rate limits, API compression and static-site security headers
 - **Hosting:** Render (Static Site + Web Service)
 
 ## Project structure
@@ -35,13 +35,14 @@ after that can take up to a minute; the app shows a "server may be waking up" me
 trainova/            React client (Vite)
   src/api.js           all fetch calls to the API
   src/App.jsx          routes and the logged-in user state
-  src/pages/           WorkoutList, Login, Register, About
+  src/pages/           WorkoutList, Login, Register, verification and password-reset flows, About
   src/components/      Navbar, WorkoutCard, WorkoutForm, WorkoutPlanner, Field, Loading, LanguageToggle
   src/i18n/            English and Arabic text
 server/              Express API
   src/index.js         connects to MongoDB and starts the server
   src/app.js           middleware (helmet, CORS, JSON, session) and routes
   src/session.js       session and cookie settings
+  src/rateLimitStore.js persistent shared API rate-limit store
   src/models/          User and Workout Mongoose schemas
   src/routes/          auth.js and workouts.js
   src/middleware/      requireAuth, requireJson, error handling
@@ -52,16 +53,18 @@ render.yaml          Render Blueprint for both services
 ## Running locally
 
 Requirements: Node.js 22.12 or later and a MongoDB database (a free MongoDB Atlas cluster, or MongoDB
-installed locally at `mongodb://127.0.0.1:27017/trainova`).
+installed locally at `mongodb://127.0.0.1:27017/trainova`). SMTP credentials are needed to register
+accounts and use email verification or password reset.
 
 1. **API**
 
    ```sh
    cd server
    npm install
-   cp .env.example .env      # then fill in MONGODB_URI and SESSION_SECRET
+   cp .env.example .env      # fill in MongoDB, session secret and SMTP settings
    npm run seed              # optional: sample workouts owned by user "demo" (prints its password)
    npm run dev               # http://localhost:5000, restarts on file changes
+   npm test                  # focused password-policy tests
    ```
 
 2. **Client** (in a second terminal)
@@ -84,11 +87,16 @@ Production build of the client: `npm run build` (output in `trainova/dist`), pre
 | Name | Required | Description |
 | --- | --- | --- |
 | `MONGODB_URI` | yes | MongoDB connection string, including the database name (e.g. `.../trainova?...`) |
-| `SESSION_SECRET` | yes | Long random string used to sign the session cookie |
+| `SESSION_SECRET` | yes | At least 32 random bytes used to sign the session cookie |
 | `CLIENT_ORIGIN` | yes in production | Origin of the React site, e.g. `https://trainova-sxe1.onrender.com`; several can be comma-separated. Defaults to `http://localhost:5173` |
 | `NODE_ENV` | production | `production` on Render: turns on `Secure`, `SameSite=None`, `Partitioned` cookies |
 | `PORT` | no | Port to listen on (Render sets it; defaults to 5000) |
 | `SEED_PASSWORD` | no | Password for the `demo` user created by `npm run seed` |
+| `SMTP_HOST` | yes for email flows | SMTP server hostname |
+| `SMTP_PORT` | yes for email flows | SMTP server port, commonly 587 or 465 |
+| `SMTP_SECURE` | no | Set `true` for implicit TLS, commonly with port 465 |
+| `SMTP_USER` / `SMTP_PASSWORD` | yes for email flows | SMTP credentials |
+| `SMTP_FROM` | yes for email flows | Verified sender address |
 
 **Client** (`trainova/.env`, or the static site's Environment settings on Render; read at build time):
 
@@ -105,55 +113,79 @@ All responses are JSON. Workouts are returned with `id`, `exercise`, `date` (YYY
 
 | Method | Path | Auth | Success | Errors |
 | --- | --- | --- | --- | --- |
-| POST | `/api/auth/register` | – | 201 `{ user }` (and logged in) | 400 invalid fields, 409 username/email taken, 429 |
+| POST | `/api/auth/register` | – | 201 verification instructions | 400 invalid fields, 409 username/email taken, 429 |
+| POST | `/api/auth/verify-email` | – | 200 verified | 400 invalid or expired token |
+| POST | `/api/auth/resend-verification` | – | 200 generic response | 429 |
 | POST | `/api/auth/login` | – | 200 `{ user }` | 400 missing fields, 401 wrong credentials, 429 |
+| POST | `/api/auth/password-reset` | – | 200 generic response | 429 |
+| POST | `/api/auth/password-reset/confirm` | – | 200 password changed | 400 invalid token or password |
 | POST | `/api/auth/logout` | – | 204 | |
 | GET | `/api/auth/me` | – | 200 `{ user }` or `{ user: null }` | |
-| GET | `/api/workouts` | – | 200 `[workout]` | |
+| GET | `/api/workouts` | – | 200 `{ items, page, pageSize, total, hasMore }` | 400 invalid query |
 | GET | `/api/workouts/:id` | – | 200 `workout` | 400 bad id, 404 |
 | POST | `/api/workouts` | logged in | 201 `workout` | 400 invalid fields, 401 |
-| PUT | `/api/workouts/:id` | owner | 200 `workout` | 400, 401, 403 not the owner, 404 |
-| DELETE | `/api/workouts/:id` | owner | 204 | 400, 401, 403 not the owner, 404 |
+| PUT | `/api/workouts/:id` | owner | 200 `workout` | 400, 401, 404 missing or not yours |
+| DELETE | `/api/workouts/:id` | owner | 204 | 400, 401, 404 missing or not yours |
 | GET | `/api/health` | – | 200 `{ status: "ok" }` | 503 database unavailable |
 
 `POST /api/workouts` and `PUT` accept `exercise`, `date`, `muscle`, `weight`, `sets` and `status`
 (`auto`, `progress`, `plateau` or `deload`). The server always sets `owner` to the logged-in user and
 calculates `e1rm` itself; those fields are ignored if sent.
+Workout listing is paginated (24 by default, maximum 50 per page and 1,000 pages) and supports `page`, `pageSize`, `q`, `qAlt`,
+`muscle`, `status`, `owner=mine`, and the supported sort values. The client loads additional pages on
+demand, and performs filtering/searching in MongoDB rather than downloading the whole collection.
 
 ## Security notes
 
-- Passwords are hashed with bcrypt before saving; the hash is excluded from queries by default and
-  removed from every JSON response. Login gives the same answer for an unknown user and a wrong password.
+- New and reset passwords require at least 12 characters, reject a short denylist of common passwords,
+  and are hashed with bcrypt before saving. Verification/reset tokens are random, expire, and are stored
+  only as hashes.
+- Existing accounts are kept verified during the one-time schema migration; new registrations require
+  email verification. Password reset increments a session version so existing logins expire.
 - Sessions are stored server-side in MongoDB. The browser only gets an `HttpOnly` cookie with a signed
   random id. A new session id is issued on login, and logout destroys the session and clears the cookie.
 - Ownership is enforced on the server: update and delete look the workout up with
-  `{ _id, owner: <logged-in user> }`, so another user's workout is never loaded or changed. The React
+  `{ _id, owner: <logged-in user> }`, so another user's workout is never loaded or changed. A missing
+  workout and a workout owned by someone else both return 404. The React
   app also hides Edit and Delete on workouts that are not yours.
-- Requests that change data must be JSON (`415` otherwise). Together with the CORS whitelist this stops
-  other websites from sending forged requests with the user's cookie.
-- Login and registration allow 20 failed attempts per IP address every 15 minutes.
+- Requests that change data must be JSON (`415` otherwise) and include an exact allowlisted `Origin`.
+- Persistent MongoDB-backed limits apply globally (300 API requests per IP / 15 minutes), to
+  registrations (8 / IP / hour), login (20 failed / IP / 15 minutes and 10 failed / account / hour),
+  and email actions (5 / IP / hour and 3 / address / hour).
+- MongoDB rate limits and sessions use the existing Mongoose connection. Workout list and status
+  lookups have supporting indexes; API responses are compressed.
+- The workout log, exercise details, and usernames are public by design. Registration reports duplicate
+  usernames/emails with a 409 and the corresponding field for usability, which can disclose account
+  existence. The About page and submission materials intentionally retain the team members' student IDs;
+  do not put other private data there.
 - Secrets live only in environment variables.
 
 ## Deploying to Render
 
-1. **MongoDB Atlas:** create a free cluster, a database user, and under Network Access allow
-   `0.0.0.0/0` (Render's free services have no fixed IP). Copy the connection string and add the
+1. **MongoDB Atlas:** create a free cluster and a database user restricted to `readWrite` on the
+   `trainova` database. Under Network Access allow `0.0.0.0/0` (Render's free services have no fixed IP).
+   Use a unique, long database password. Copy the connection string and add the
    database name, e.g. `mongodb+srv://user:pass@cluster.mongodb.net/trainova?retryWrites=true&w=majority`.
 2. **API (Web Service):** New > Web Service > this repository. Root directory `server`, build command
    `npm install`, start command `npm start`, health check path `/api/health`. Environment:
-   `NODE_ENV=production`, `MONGODB_URI`, `SESSION_SECRET` (a long random value), `CLIENT_ORIGIN` = the
-   static site URL (no trailing slash).
+   `NODE_ENV=production`, `MONGODB_URI`, `SESSION_SECRET` (at least 32 random bytes), `CLIENT_ORIGIN` = the
+   static site URL (no trailing slash), and all `SMTP_*` settings. Keep SMTP credentials and database
+   credentials in Render's environment settings only.
 3. **Client (Static Site):** in the existing static site, add the environment variable `VITE_API_URL` =
    the API service URL, then redeploy so Vite builds it in. Keep the rewrite rule `/*` → `/index.html`.
 4. Optionally run `npm run seed` locally with `MONGODB_URI` pointing to Atlas to load the sample workouts.
 
 `render.yaml` describes the same setup as a Blueprint.
 
-**Why the cookie settings matter:** the client (`trainova-….onrender.com`) and the API
-(`trainova-api.onrender.com`) are different sites to the browser. The session cookie is therefore sent
-with `SameSite=None; Secure; Partitioned`, every `fetch` uses `credentials: "include"`, and the API's
-CORS settings allow exactly the client origin with credentials. Express trusts Render's proxy
-(`trust proxy`) so it knows the original request was HTTPS and is allowed to send a `Secure` cookie.
+**Cookie/browser compatibility:** the default Render client and API hosts are cross-site. The API sets
+`SameSite=None; Secure; Partitioned`, fetch sends credentials, and the server validates both CORS and
+the request `Origin`. Browser third-party-cookie policies can still vary. For the most reliable Safari
+and privacy-mode behavior, use client and API hostnames under the same custom registrable domain (for
+example `app.example.com` and `api.example.com`) and set `CLIENT_ORIGIN`/`VITE_API_URL` accordingly.
+
+The Render free API sleeps after inactivity. An uptime monitor can request `/api/health` every five
+minutes to reduce cold starts; this uses the API's health route, which is excluded from request limits.
+The static site is configured with CSP, frame, MIME-sniffing, referrer and permissions headers.
 
 ## Submission archive
 

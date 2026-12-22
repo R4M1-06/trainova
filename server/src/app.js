@@ -2,7 +2,10 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import mongoose from "mongoose";
+import compression from "compression";
+import { rateLimit } from "express-rate-limit";
 import { config } from "./config.js";
+import { MongoRateLimitStore } from "./rateLimitStore.js";
 import { sessionMiddleware } from "./session.js";
 import authRoutes from "./routes/auth.js";
 import workoutRoutes from "./routes/workouts.js";
@@ -23,6 +26,7 @@ export function createApp() {
   // Only the React site may call the API with cookies (credentials).
   app.use(cors({ origin: config.clientOrigins, credentials: true }));
 
+  app.use(compression());
   app.use(express.json({ limit: "10kb" }));
   app.use(sessionMiddleware());
 
@@ -32,7 +36,22 @@ export function createApp() {
     res.status(connected ? 200 : 503).json({ status: connected ? "ok" : "database unavailable" });
   });
 
-  app.use("/api", requireJson);
+  app.use("/api", rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 300,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+    store: new MongoRateLimitStore("api"),
+    skip: (req) => req.path === "/health",
+    message: { error: "Too many requests. Please try again later." },
+  }));
+  app.use("/api", requireJson, (req, res, next) => {
+    if (["GET", "HEAD", "OPTIONS"].includes(req.method)) return next();
+    if (!config.clientOrigins.includes(req.get("Origin"))) {
+      return res.status(403).json({ error: "Requests must come from an approved application origin." });
+    }
+    next();
+  });
   app.use("/api/auth", authRoutes);
   app.use("/api/workouts", workoutRoutes);
 

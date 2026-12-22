@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import WorkoutCard from "../components/WorkoutCard.jsx";
 import WorkoutForm from "../components/WorkoutForm.jsx";
@@ -11,18 +11,23 @@ import { useLang } from "../i18n/LanguageContext.jsx";
 const statuses = ["all", "progress", "plateau", "deload"];
 const sortOptions = ["date-desc", "date-asc", "weight-desc", "weight-asc", "e1rm-desc", "e1rm-asc"];
 const formFields = ["exercise", "date", "muscle", "weight", "sets", "status"];
+const pageSize = 24;
 
 const scrollBehavior = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
 
 // user is the logged-in user, or null for a visitor (who can browse but not change anything).
-export default function WorkoutList({ user, onSessionExpired }) {
+export default function WorkoutList({ user, onSessionExpired, initialPage, initialError }) {
   const { t, tx } = useLang();
 
   // --- state: data from the API
-  const [workouts, setWorkouts] = useState([]);
-  const [loadState, setLoadState] = useState("loading"); // "loading" | "ready" | "error"
-  const [loadError, setLoadError] = useState("");
+  const [workouts, setWorkouts] = useState(initialPage?.items ?? []);
+  const [total, setTotal] = useState(initialPage?.total ?? 0);
+  const [page, setPage] = useState(initialPage?.page ?? 1);
+  const [hasMore, setHasMore] = useState(initialPage?.hasMore ?? false);
+  const [loadState, setLoadState] = useState(initialPage || initialError ? (initialError ? "error" : "ready") : "loading");
+  const [loadError, setLoadError] = useState(initialError || "");
+  const [loadingMore, setLoadingMore] = useState(false);
 
   // --- state: add/edit/delete panels and feedback (message, saveError and formErrors hold translation keys)
   const [editing, setEditing] = useState(null);
@@ -39,6 +44,8 @@ export default function WorkoutList({ user, onSessionExpired }) {
   const [status, setStatus] = useState("all");
   const [owner, setOwner] = useState("all"); // "all" | "mine"
   const [sort, setSort] = useState("date-desc");
+  const requestId = useRef(0);
+  const firstLoad = useRef(true);
 
   // --- refs used to bring panels into view
   const formRef = useRef(null);
@@ -46,46 +53,53 @@ export default function WorkoutList({ user, onSessionExpired }) {
   const messageRef = useRef(null);
 
   // --- load all workouts from the API
-  const loadWorkouts = useCallback(async () => {
-    setLoadState("loading");
+  const loadWorkouts = useCallback(async (nextPage = 1, append = false) => {
+    const request = ++requestId.current;
+    if (append) setLoadingMore(true);
+    else setLoadState("loading");
     try {
-      setWorkouts(await api.listWorkouts());
+      const result = await api.listWorkouts({
+        page: nextPage,
+        pageSize,
+        q: query.trim(),
+        qAlt: tx("exercise", query.trim()),
+        muscle,
+        status,
+        sort,
+        owner: user && owner === "mine" ? "mine" : "all",
+      });
+      if (request !== requestId.current) return;
+      setWorkouts((current) => append ? [...current, ...result.items] : result.items);
+      setTotal(result.total);
+      setPage(result.page);
+      setHasMore(result.hasMore);
       setLoadState("ready");
     } catch (error) {
-      setLoadError(errorKey(error));
-      setLoadState("error");
+      if (request !== requestId.current) return;
+      if (append) {
+        setSaveError(errorKey(error));
+        setLoadState("ready");
+      } else {
+        setLoadError(errorKey(error));
+        setLoadState("error");
+      }
+    } finally {
+      if (request === requestId.current) setLoadingMore(false);
     }
-  }, []);
+  }, [query, muscle, status, sort, owner, user, tx]);
 
   useEffect(() => {
-    loadWorkouts();
-  }, [loadWorkouts]);
+    if (firstLoad.current) {
+      firstLoad.current = false;
+      if (!initialPage && !initialError) loadWorkouts();
+      return;
+    }
+    const timer = setTimeout(() => loadWorkouts(), query.trim() ? 250 : 0);
+    return () => clearTimeout(timer);
+  }, [loadWorkouts, initialPage, initialError, query]);
 
   // --- derived data
   const isMine = useCallback((workout) => !!user && workout.owner?.id === user.id, [user]);
-  const muscles = ["all", ...new Set(workouts.map((w) => w.muscle))];
-  // If the selected muscle no longer exists (its last workout was deleted), fall back to "all".
-  const activeMuscle = muscles.includes(muscle) ? muscle : "all";
-  const activeOwner = user ? owner : "all";
-
-  // Filter, then search, then sort. All of them work together on the same result set.
-  const results = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const list = workouts.filter(
-      (w) =>
-        (activeMuscle === "all" || w.muscle === activeMuscle) &&
-        (status === "all" || w.status === status) &&
-        (activeOwner === "all" || isMine(w)) &&
-        // search matches the stored name and the name shown in the current language
-        [w.exercise, tx("exercise", w.exercise)].some((name) => name.toLowerCase().includes(q))
-    );
-    const [key, dir] = sort.split("-");
-    return [...list].sort((a, b) => {
-      const r = key === "date" ? a.date.localeCompare(b.date) : a[key] - b[key];
-      return dir === "asc" ? r : -r;
-    });
-  }, [workouts, query, activeMuscle, status, activeOwner, isMine, sort, tx]);
-
   // --- effects: show the form / delete confirmation / feedback when they appear
   useEffect(() => {
     if (!showForm || !formRef.current) return;
@@ -123,18 +137,8 @@ export default function WorkoutList({ user, onSessionExpired }) {
     setEditing(null); setShowForm(true); setDeleting(null); clearFeedback();
   }
 
-  // Loads the latest saved version of the workout from the API (GET one) before editing it.
-  async function startEdit(workout) {
-    clearFeedback(); setDeleting(null); setBusy(true);
-    try {
-      const latest = await api.getWorkout(workout.id);
-      setWorkouts((list) => list.map((w) => (w.id === latest.id ? latest : w)));
-      setEditing(latest); setShowForm(true);
-    } catch (error) {
-      handleRequestError(error, workout);
-    } finally {
-      setBusy(false);
-    }
+  function startEdit(workout) {
+    clearFeedback(); setDeleting(null); setEditing(workout); setShowForm(true);
   }
 
   function startDelete(workout) {
@@ -148,11 +152,13 @@ export default function WorkoutList({ user, onSessionExpired }) {
   async function saveWorkout(values) {
     setBusy(true); setSaveError(""); setFormErrors({});
     try {
-      const saved = editing
-        ? await api.updateWorkout(editing.id, values)
-        : await api.createWorkout(values);
-      // Show exactly what the server stored (it calculates e1rm and the "auto" status).
-      setWorkouts((list) => (editing ? list.map((w) => (w.id === saved.id ? saved : w)) : [saved, ...list]));
+      if (editing) {
+        await api.updateWorkout(editing.id, values);
+      } else {
+        await api.createWorkout(values);
+      }
+      // Reload the current server-filtered page so changed sort and filter values stay correct.
+      await loadWorkouts();
       cancelForm();
       setMessage(editing ? "msg.updated" : "msg.added");
     } catch (error) {
@@ -172,7 +178,7 @@ export default function WorkoutList({ user, onSessionExpired }) {
     setBusy(true); setSaveError("");
     try {
       await api.deleteWorkout(deleting.id);
-      setWorkouts((list) => list.filter((w) => w.id !== deleting.id));
+      await loadWorkouts();
       setDeleting(null);
       setMessage("msg.deleted");
     } catch (error) {
@@ -185,6 +191,8 @@ export default function WorkoutList({ user, onSessionExpired }) {
   function clearFilters() {
     setQuery(""); setMuscle("all"); setStatus("all"); setOwner("all"); setSort("date-desc");
   }
+
+  const hasActiveFilters = Boolean(query.trim()) || muscle !== "all" || status !== "all" || (user && owner === "mine");
 
   return (
     <section>
@@ -238,8 +246,8 @@ export default function WorkoutList({ user, onSessionExpired }) {
           <input id="workout-search" name="workoutSearch" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("list.searchPh")} />
         </label>
         <label className="field">{t("list.muscle")}
-          <select id="workout-muscle" name="muscle" value={activeMuscle} onChange={(e) => setMuscle(e.target.value)}>
-            {muscles.map((m) => <option key={m} value={m}>{m === "all" ? t("list.all") : tx("muscle", m)}</option>)}
+          <select id="workout-muscle" name="muscle" value={muscle} onChange={(e) => setMuscle(e.target.value)}>
+            {["all", ...MUSCLES].map((m) => <option key={m} value={m}>{m === "all" ? t("list.all") : tx("muscle", m)}</option>)}
           </select>
         </label>
         <label className="field">{t("list.status")}
@@ -273,23 +281,28 @@ export default function WorkoutList({ user, onSessionExpired }) {
 
       {loadState === "ready" && (
         <>
-          <p className="muted">{t("list.count", { n: results.length, total: workouts.length })}</p>
-          {workouts.length === 0 ? (
+          <p className="muted">{t("list.count", { n: workouts.length, total })}</p>
+          {total === 0 && !hasActiveFilters ? (
             <div className="card empty">
               <p>{t("list.none")}</p>
               {user && <button className="btn" type="button" onClick={startAdd}>{t("list.add")}</button>}
             </div>
-          ) : results.length === 0 ? (
+          ) : workouts.length === 0 ? (
             <div className="card empty">
               <p>{t("list.empty")}</p>
               <button className="btn" type="button" onClick={clearFilters}>{t("list.clear")}</button>
             </div>
           ) : (
             <div className="grid">
-              {results.map((w) => (
+              {workouts.map((w) => (
                 <WorkoutCard key={w.id} workout={w} canEdit={isMine(w)} busy={busy} onEdit={startEdit} onDelete={startDelete} />
               ))}
             </div>
+          )}
+          {hasMore && (
+            <button className="btn load-more" type="button" onClick={() => loadWorkouts(page + 1, true)} disabled={loadingMore}>
+              {loadingMore ? t("loading.workouts") : t("list.loadMore")}
+            </button>
           )}
         </>
       )}

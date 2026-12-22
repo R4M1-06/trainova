@@ -7,6 +7,13 @@ export function notFound(req, res) {
 // with a fitting HTTP status. "fields" maps a form field name to its message.
 // eslint-disable-next-line no-unused-vars
 export function errorHandler(err, req, res, next) {
+  if (err.status === 503) {
+    console.error(err);
+    return res.status(503).json({
+      error: "Account email delivery is temporarily unavailable.",
+      ...(err.code ? { code: err.code } : {}),
+    });
+  }
   // Mongoose schema validation failed, e.g. missing exercise or negative weight.
   if (err.name === "ValidationError") {
     const fields = {};
