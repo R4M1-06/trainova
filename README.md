@@ -12,8 +12,8 @@ the same exercise. The interface is available in English and Arabic (right-to-le
 | Part | URL |
 | --- | --- |
 | React client (Render Static Site) | https://trainova-sxe1.onrender.com |
-| Express API (Render Web Service) | `https://<api-service>.onrender.com` (fill in after deploying) |
-| API base URL | `https://<api-service>.onrender.com/api` |
+| Express API (Render Web Service) | https://trainova-api-rami.onrender.com |
+| API base URL | https://trainova-api-rami.onrender.com/api |
 
 The API runs on Render's free plan, which sleeps after 15 minutes without traffic. The first request
 after that can take up to a minute; the app shows a "server may be waking up" message meanwhile.

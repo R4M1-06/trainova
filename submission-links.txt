@@ -15,7 +15,7 @@ Deployed React URL:
 https://trainova-sxe1.onrender.com
 
 Deployed API base URL:
-Awaiting deployment of the API web service (https://<api-service>.onrender.com/api).
+https://trainova-api-rami.onrender.com/api
 
 Individual contribution details:
 Awaiting confirmation of actual work performed by each student.
