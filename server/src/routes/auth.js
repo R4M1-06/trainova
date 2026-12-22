@@ -88,10 +88,6 @@ async function sendEmailWithoutRevealingAccount(to, subject, text, purpose) {
 // POST /api/auth/register { username, email, password } -> 201 verification instructions
 router.post("/register", registrationLimiter, async (req, res) => {
   const { username, email, password } = req.body ?? {};
-  if (!emailIsConfigured()) {
-    return res.status(503).json({ error: "Account email delivery is not configured." });
-  }
-
   // Collect every problem at once so the form can show them all.
   const user = new User({ username, email });
   const fields = {};
@@ -111,15 +107,27 @@ router.post("/register", registrationLimiter, async (req, res) => {
 
   const token = newToken();
   user.passwordHash = await hashPassword(password);
-  user.emailVerificationTokenHash = tokenHash(token);
-  user.emailVerificationExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+  if (emailIsConfigured()) {
+    user.emailVerificationTokenHash = tokenHash(token);
+    user.emailVerificationExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+  } else {
+    user.emailVerified = true;
+  }
   await user.save();
-  await sendAccountEmail(
-    user.email,
-    "Verify your Trainova email",
-    `Verify your email within 24 hours: ${clientLink("/verify-email", token)}`
-  );
-  res.status(201).json({ message: "Check your email to verify your account." });
+  if (emailIsConfigured()) {
+    await sendAccountEmail(
+      user.email,
+      "Verify your Trainova email",
+      `Verify your email within 24 hours: ${clientLink("/verify-email", token)}`
+    );
+    res.status(201).json({ message: "Check your email to verify your account." });
+  } else {
+    await startUserSession(req, user);
+    res.status(201).json({
+      message: "Account created.",
+      user,
+    });
+  }
 });
 
 // POST /api/auth/login  { identifier, password }  (identifier = username or email) -> 200 { user }

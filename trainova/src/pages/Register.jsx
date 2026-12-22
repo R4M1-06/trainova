@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import Field from "../components/Field.jsx";
 import { api, errorKey } from "../api.js";
 import { useLang } from "../i18n/LanguageContext.jsx";
@@ -23,8 +23,9 @@ function serverFieldErrors(error) {
   return Object.keys(keys).length ? keys : { form: errorKey(error) };
 }
 
-export default function Register() {
+export default function Register({ onSuccess }) {
   const { t } = useLang();
+  const navigate = useNavigate();
   const [form, setForm] = useState({ username: "", email: "", password: "", confirm: "" });
   const [errors, setErrors] = useState({});
   const [pending, setPending] = useState(false);
@@ -47,13 +48,18 @@ export default function Register() {
 
     setPending(true);
     try {
-      // The server hashes the password and emails a verification link before login is allowed.
-      await api.register({
+      // When email delivery is unavailable, the server creates and signs in the account immediately.
+      const result = await api.register({
         username: form.username.trim(),
         email: form.email.trim(),
         password: form.password,
       });
-      setEmailSent(true);
+      if (result?.user) {
+        onSuccess?.(result.user);
+        navigate("/", { replace: true });
+      } else {
+        setEmailSent(true);
+      }
     } catch (error) {
       if (error.code === "email_delivery_failed") {
         setEmailSent(true);

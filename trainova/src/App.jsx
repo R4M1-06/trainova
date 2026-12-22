@@ -91,7 +91,7 @@ function AppShell() {
             <Route path="/" element={<WorkoutList key={user?.id ?? "guest"} user={user} onSessionExpired={sessionExpired} initialPage={initialWorkoutPage} initialError={initialWorkoutError} />} />
             <Route path="/about" element={<About />} />
             <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login onSuccess={signIn} />} />
-            <Route path="/register" element={user ? <Navigate to="/" replace /> : <Register />} />
+            <Route path="/register" element={user ? <Navigate to="/" replace /> : <Register onSuccess={signIn} />} />
             <Route path="/verify-email" element={<VerifyEmail />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/reset-password" element={<ResetPassword />} />
