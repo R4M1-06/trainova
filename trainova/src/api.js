@@ -3,7 +3,7 @@
 // VITE_API_URL is the API's address, e.g. https://trainova-api.onrender.com (set at build time).
 // When it is empty the app calls /api on its own origin; in development the Vite server forwards
 // those requests to the local API (see vite.config.js).
-const API_URL = (import.meta.env.VITE_API_URL || "https://trainova-api.onrender.com").replace(/\/+$/, "");
+const API_URL = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
 
 // A failed request. status is the HTTP status (0 when the server could not be reached) and
 // fields maps a form field to the server's message for it.
