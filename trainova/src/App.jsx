@@ -39,9 +39,12 @@ function AppShell() {
     Promise.allSettled([api.me(), api.listWorkouts()])
       .then(([session, workouts]) => {
         if (!active) return;
-        setUser(session.status === "fulfilled" ? session.value.user : null);
-        if (workouts.status === "fulfilled") setInitialWorkoutPage(workouts.value);
-        else setInitialWorkoutError(errorKey(workouts.reason));
+        setUser(session.status === "fulfilled" && session.value?.user ? session.value.user : null);
+        if (workouts.status === "fulfilled" && workouts.value && Array.isArray(workouts.value.items)) {
+          setInitialWorkoutPage(workouts.value);
+        } else {
+          setInitialWorkoutError(workouts.status === "fulfilled" ? "err.server" : errorKey(workouts.reason));
+        }
       })
       .finally(() => active && setChecking(false));
     return () => { active = false; };

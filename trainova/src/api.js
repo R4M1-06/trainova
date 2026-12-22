@@ -3,7 +3,7 @@
 // VITE_API_URL is the API's address, e.g. https://trainova-api.onrender.com (set at build time).
 // When it is empty the app calls /api on its own origin; in development the Vite server forwards
 // those requests to the local API (see vite.config.js).
-const API_URL = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
+const API_URL = (import.meta.env.VITE_API_URL || "https://trainova-api.onrender.com").replace(/\/+$/, "");
 
 // A failed request. status is the HTTP status (0 when the server could not be reached) and
 // fields maps a form field to the server's message for it.
@@ -30,6 +30,9 @@ async function request(method, path, body) {
   }
   if (response.status === 204) return null;
   const data = await response.json().catch(() => null);
+  if (data === null) {
+    throw new ApiError(response.status >= 500 ? response.status : 502, "API returned an invalid response");
+  }
   if (!response.ok) throw new ApiError(response.status, data?.error || response.statusText, data?.fields || {}, data?.code || "");
   return data;
 }
