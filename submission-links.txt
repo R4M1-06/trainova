@@ -9,7 +9,7 @@ Public GitHub repository URL:
 https://github.com/R4M1-06/trainova
 
 Submitted repository commit hash:
-Awaiting the final submitted revision. Obtain it with git rev-parse HEAD.
+8de23b3
 
 Deployed React URL:
 https://trainova-sxe1.onrender.com
