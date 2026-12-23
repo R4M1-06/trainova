@@ -45,7 +45,7 @@ const loginAccountLimiter = rateLimit({
 });
 const accountEmailLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
-  limit: 5,
+  limit: 20,
   standardHeaders: "draft-8",
   legacyHeaders: false,
   store: new MongoRateLimitStore("account-email"),
