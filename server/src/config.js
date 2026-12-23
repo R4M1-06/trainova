@@ -37,4 +37,8 @@ export const config = {
     password: process.env.SMTP_PASSWORD || "",
     from: process.env.SMTP_FROM || "",
   },
+  emailRelay: {
+    url: process.env.EMAIL_RELAY_URL || "",
+    secret: process.env.EMAIL_RELAY_SECRET || "",
+  },
 };
