@@ -53,7 +53,7 @@ const accountEmailLimiter = rateLimit({
 });
 const emailAddressLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
-  limit: 3,
+  limit: 20,
   keyGenerator: (req) => createHash("sha256").update(String(req.body?.email || "").trim().toLowerCase()).digest("hex"),
   standardHeaders: "draft-8",
   legacyHeaders: false,
