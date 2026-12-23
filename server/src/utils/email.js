@@ -19,6 +19,9 @@ export async function sendAccountEmail(to, subject, text) {
     host: config.smtp.host,
     port: config.smtp.port,
     secure: config.smtp.secure,
+    connectionTimeout: 15_000,
+    greetingTimeout: 15_000,
+    socketTimeout: 20_000,
     auth: { user: config.smtp.user, pass: config.smtp.password },
   });
   try {

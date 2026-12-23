@@ -81,6 +81,9 @@ async function sendEmailWithoutRevealingAccount(to, subject, text, purpose) {
       purpose,
       code: error.code || "unknown",
       responseCode: error.responseCode || null,
+      smtpCode: error.cause?.code || null,
+      smtpMessage: error.cause?.message || null,
+      smtpResponse: error.cause?.response || null,
     });
   }
 }
