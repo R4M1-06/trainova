@@ -18,15 +18,20 @@ export class ApiError extends Error {
 
 async function request(method, path, body) {
   let response;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 45_000);
   try {
     response = await fetch(`${API_URL}/api${path}`, {
       method,
       credentials: "include", // send the session cookie, also to an API on another domain
       headers: body === undefined ? undefined : { "Content-Type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
+      signal: controller.signal,
     });
   } catch {
     throw new ApiError(0, "Network error");
+  } finally {
+    clearTimeout(timeout);
   }
   if (response.status === 204) return null;
   const data = await response.json().catch(() => null);
