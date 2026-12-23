@@ -46,7 +46,8 @@ button{min-height:40px}
 /* Trainova glass theme */
 :root{--bg:#1a1030;--surface:rgba(255,255,255,.11);--ink:#fff;--muted:rgba(255,255,255,.76);--line:rgba(255,255,255,.28);--accent:#ff7ac6;--on-accent:#fff;--good:#7df2b8;--warn:#ffc266;--cool:#93d6ff;color-scheme:dark;--glass:linear-gradient(135deg,rgba(255,255,255,.22),rgba(255,255,255,.07));--shine:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -1px 0 rgba(255,255,255,.08),0 10px 40px rgba(20,5,45,.4)}
 body{background:var(--bg);text-shadow:0 1px 8px rgba(20,5,45,.35)}
-body::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(rgba(26,16,48,.25),rgba(26,16,48,.5)),url("/trainova-background.png") center/cover no-repeat}
+#root{position:relative;z-index:1;isolation:isolate}
+body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:linear-gradient(rgba(26,16,48,.25),rgba(26,16,48,.5)),url("/trainova-background.png") center/cover no-repeat}
 .card,.nav,.modal-card{background:var(--glass);-webkit-backdrop-filter:blur(14px) saturate(135%);backdrop-filter:blur(14px) saturate(135%);border:1px solid var(--line);border-radius:24px;box-shadow:var(--shine)}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.card,.nav,.modal-card{background:rgba(40,22,80,.85)}}
 .workout{transition:transform .25s ease,box-shadow .25s ease}
@@ -216,7 +217,11 @@ a.btn{display:inline-block;text-decoration:none;margin-top:12px}
 .library .chevron{transition:transform .25s ease}
 .library[open] .chevron{transform:rotate(180deg)}
 .load-more{display:block;margin:20px auto 0}
-@media (max-width:700px){.card,.nav,.modal-card{background:rgba(40,22,80,.9);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 8px 24px rgba(20,5,45,.3)}}
+@media (max-width:700px){
+  body::before{background-position:center top}
+  .card,.nav,.modal-card{background:linear-gradient(135deg,rgba(255,255,255,.24),rgba(255,255,255,.09));-webkit-backdrop-filter:blur(12px) saturate(145%);backdrop-filter:blur(12px) saturate(145%);box-shadow:0 8px 24px rgba(20,5,45,.28),inset 0 1px 0 rgba(255,255,255,.38)}
+  .nav{top:8px}
+}
 @media (prefers-reduced-transparency:reduce){.card,.nav,.modal-card{background:rgba(40,22,80,.94);-webkit-backdrop-filter:none;backdrop-filter:none}}
 .filter-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
 .filter-chip{min-height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.08);color:#fff;font:inherit;font-size:.88rem;font-weight:600;cursor:pointer;transition:background .2s}
