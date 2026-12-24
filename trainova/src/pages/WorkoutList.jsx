@@ -18,7 +18,7 @@ const scrollBehavior = () =>
 
 // user is the logged-in user, or null for a visitor (who can browse but not change anything).
 export default function WorkoutList({ user, onSessionExpired, initialPage, initialError, onClose }) {
-  const { t, tx } = useLang();
+  const { t, tx, searchTerms } = useLang();
 
   // --- state: data from the API
   const [workouts, setWorkouts] = useState(initialPage?.items ?? []);
@@ -42,7 +42,7 @@ export default function WorkoutList({ user, onSessionExpired, initialPage, initi
   const [query, setQuery] = useState("");
   const [muscle, setMuscle] = useState("all");
   const [status, setStatus] = useState("all");
-  const [owner, setOwner] = useState("all"); // "all" | "mine"
+  const [owner, setOwner] = useState(user ? "mine" : "all"); // "all" | "mine"
   const [sort, setSort] = useState("date-desc");
   const requestId = useRef(0);
   const firstLoad = useRef(true);
@@ -62,7 +62,7 @@ export default function WorkoutList({ user, onSessionExpired, initialPage, initi
         page: nextPage,
         pageSize,
         q: query.trim(),
-        qAlt: tx("exercise", query.trim()),
+        qAlt: searchTerms("exercise", query.trim()),
         muscle,
         status,
         sort,
@@ -86,7 +86,7 @@ export default function WorkoutList({ user, onSessionExpired, initialPage, initi
     } finally {
       if (request === requestId.current) setLoadingMore(false);
     }
-  }, [query, muscle, status, sort, owner, user, tx]);
+  }, [query, muscle, status, sort, owner, user, searchTerms]);
 
   useEffect(() => {
     if (firstLoad.current) {

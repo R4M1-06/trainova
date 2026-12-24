@@ -40,17 +40,26 @@ function AppShell() {
   // On first load, ask the API whether the session cookie belongs to a logged-in user.
   useEffect(() => {
     let active = true;
-    Promise.allSettled([api.me(), api.listWorkouts()])
-      .then(([session, workouts]) => {
+    async function initialize() {
+      const [session] = await Promise.allSettled([api.me()]);
+      if (!active) return;
+      const currentUser = session.status === "fulfilled" && session.value?.user ? session.value.user : null;
+      setUser(currentUser);
+      try {
+        const workouts = await api.listWorkouts(currentUser ? { owner: "mine" } : {});
         if (!active) return;
-        setUser(session.status === "fulfilled" && session.value?.user ? session.value.user : null);
-        if (workouts.status === "fulfilled" && workouts.value && Array.isArray(workouts.value.items)) {
-          setInitialWorkoutPage(workouts.value);
+        if (workouts && Array.isArray(workouts.items)) {
+          setInitialWorkoutPage(workouts);
         } else {
-          setInitialWorkoutError(workouts.status === "fulfilled" ? "err.server" : errorKey(workouts.reason));
+          setInitialWorkoutError("err.server");
         }
-      })
-      .finally(() => active && setChecking(false));
+      } catch (error) {
+        if (active) setInitialWorkoutError(errorKey(error));
+      } finally {
+        if (active) setChecking(false);
+      }
+    }
+    initialize();
     return () => { active = false; };
   }, []);
 
@@ -74,6 +83,8 @@ function AppShell() {
   }, [passwordChanged, navigate]);
 
   function signIn(loggedInUser) {
+    setInitialWorkoutPage(null);
+    setInitialWorkoutError("");
     setUser(loggedInUser);
   }
 
@@ -81,6 +92,8 @@ function AppShell() {
     try {
       await api.logout();
       setUser(null);
+      setInitialWorkoutPage(null);
+      setInitialWorkoutError("");
       setNotice("msg.loggedOut");
     } catch (error) {
       setNotice(errorKey(error));
@@ -90,6 +103,8 @@ function AppShell() {
   // Called when the API answers 401: the session ended (expired, or logged out in another tab).
   function sessionExpired() {
     setUser(null);
+    setInitialWorkoutPage(null);
+    setInitialWorkoutError("");
     setNotice("err.sessionExpired");
   }
 

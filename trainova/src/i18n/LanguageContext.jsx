@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { displayNames, translations } from "./translations.js";
+import { localizedSearchTerms } from "./searchTerms.js";
 
 const storageKey = "trainova.lang.v1";
 const LanguageContext = createContext(null);
@@ -45,7 +46,7 @@ export function LanguageProvider({ children }) {
     // tx("muscle", "Chest") shows a stored English value in the current language.
     // The lookup ignores case and extra spaces, so a typed "bench press" is still recognised.
     const tx = (prefix, stored) => lower[`${prefix}.${String(stored).trim()}`.toLowerCase()] ?? stored;
-    return { lang, setLang, t, tx };
+    return { lang, setLang, t, tx, searchTerms: localizedSearchTerms };
   }, [lang]);
 
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;

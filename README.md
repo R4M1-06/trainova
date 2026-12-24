@@ -140,6 +140,9 @@ calculates `e1rm` itself; those fields are ignored if sent.
 Workout listing is paginated (24 by default, maximum 50 per page and 1,000 pages) and supports `page`, `pageSize`, `q`, `qAlt`,
 `muscle`, `status`, `owner=mine`, and the supported sort values. The client loads additional pages on
 demand, and performs filtering/searching in MongoDB rather than downloading the whole collection.
+For signed-in users, the first workout-list request creates personal copies of the sample workouts,
+so those cards show that user's username and can be edited or deleted. The copies are only provisioned
+once; deleting one does not recreate it. The public demo workouts remain owned by `demo`.
 
 ## Security notes
 

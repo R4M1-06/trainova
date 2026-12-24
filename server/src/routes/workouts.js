@@ -4,6 +4,8 @@ import User from "../models/User.js";
 import Workout, { MUSCLES, STATUSES } from "../models/Workout.js";
 import { requireAuth } from "../middleware/requireAuth.js";
 import { deriveStatus } from "../utils/workoutStats.js";
+import { ensureStarterWorkouts } from "../utils/ensureStarterWorkouts.js";
+import { workoutSearchTerms } from "../utils/workoutSearch.js";
 
 const router = Router();
 
@@ -74,10 +76,9 @@ router.get("/", async (req, res) => {
   if (req.query.owner === "mine") {
     filter.owner = req.session.userId ? new mongoose.Types.ObjectId(req.session.userId) : null;
   }
-  const search = typeof req.query.q === "string" ? req.query.q.trim().slice(0, 80) : "";
-  const alternateSearch = typeof req.query.qAlt === "string" ? req.query.qAlt.trim().slice(0, 80) : "";
-  if (search) {
-    const terms = [search, alternateSearch].filter(Boolean);
+  if (req.session.userId) await ensureStarterWorkouts(req.session.userId);
+  const terms = workoutSearchTerms(req.query.q, req.query.qAlt);
+  if (terms.length) {
     filter.$or = [...new Set(terms)].map((term) => ({ exercise: new RegExp(escapeRegExp(term), "i") }));
   }
   const [workouts, total] = await Promise.all([

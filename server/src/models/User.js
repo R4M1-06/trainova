@@ -31,6 +31,7 @@ const userSchema = new mongoose.Schema(
     passwordResetTokenHash: { type: String, select: false },
     passwordResetExpiresAt: { type: Date, select: false },
     sessionVersion: { type: Number, default: 0 },
+    starterWorkoutsVersion: { type: Number, default: 0, select: false },
   },
   {
     timestamps: true,
@@ -46,6 +47,7 @@ const userSchema = new mongoose.Schema(
         delete ret.passwordResetTokenHash;
         delete ret.passwordResetExpiresAt;
         delete ret.sessionVersion;
+        delete ret.starterWorkoutsVersion;
         return ret;
       },
     },

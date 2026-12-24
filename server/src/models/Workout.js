@@ -53,6 +53,7 @@ const workoutSchema = new mongoose.Schema(
     },
     // The user who created the record. Only this user may update or delete it.
     owner: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+    starterWorkoutKey: { type: String, select: false },
   },
   {
     timestamps: true,
@@ -75,6 +76,10 @@ workoutSchema.index(
 );
 workoutSchema.index({ weight: -1, _id: 1 });
 workoutSchema.index({ e1rm: -1, _id: 1 });
+workoutSchema.index(
+  { owner: 1, starterWorkoutKey: 1 },
+  { unique: true, partialFilterExpression: { starterWorkoutKey: { $type: "string" } } }
+);
 
 workoutSchema.pre("validate", function () {
   if (Array.isArray(this.sets) && Number.isFinite(this.weight)) {
