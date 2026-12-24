@@ -1,16 +1,18 @@
 # Contribution summary
 
-This summary is taken from `git log` on `main` up to commit `23a8795c5b3e3223af4d27933d0dbc38e88893d0`
-(36 commits, 2026-11-07 to 2026-12-23). Commit messages are quoted as they appear in the history. Any commit
+This summary is taken from `git log` on `main` up to commit `a7a69c25d3200c3947f15d073e203c7166bd2f6e`
+(40 commits, 2026-11-07 to 2026-12-24). Commit messages are quoted as they appear in the history. Any commit
 can be opened at `https://github.com/R4M1-06/trainova/commit/<hash>`.
 
 | Student | Student ID | Git author name | Commits | Of which merges |
 | --- | --- | --- | --- | --- |
-| Rami M.Y Alghreeb | 2433727 | `R4M1-06` | 27 | 4 |
-| Amal AlRaqab | 2431983 | `amal alraqab` | 6 | 1 |
+| Rami M.Y Alghreeb | 2433727 | `R4M1-06` | 30 | 4 |
+| Amal AlRaqab | 2431983 | `amal alraqab` | 7 | 1 |
 | Obida Mohannad Khatib | 2440169 | `Obida Khatib` | 3 | 1 |
 
-The counts can be checked with `git shortlog -sn 23a8795`. The repository has one pull request, #1
+These counts reflect recorded Git authorship and can be checked with `git shortlog -sn HEAD`. The team credits
+the three 2026-12-24 session commits listed under Obida below as his contributions; Git records `R4M1-06`
+as their author and Copilot as co-author. The repository has one pull request, #1
 (`about-page` into `main`), merged in commit `8cd1df2`.
 
 ## Rami M.Y Alghreeb (2433727)
@@ -71,6 +73,7 @@ deployment documentation.
 | --- | --- | --- | --- |
 | `2d03dbe` | 2026-12-18 | Add Express/MongoDB backend and connect React client | `server/`: Mongoose models, session authentication, CRUD routes with owner checks, seed script. Client: API calls, loading and error states, redesigned cards and planner |
 | `4c630ff` | 2026-12-22 | Align Weight field in WorkoutForm and update team contributions and AI-USE docs | Weight field label and hint, contribution and AI-use documents |
+| `b2ca065` | 2026-12-24 | Fix workout list and password-change flows, update submission docs | Workout list and password-change fixes, submission documentation |
 
 ## Obida Mohannad Khatib (2440169)
 
@@ -86,6 +89,16 @@ deployment documentation.
 | Commit | Date | Message | What it changed |
 | --- | --- | --- | --- |
 | `556b0ba` | 2026-12-21 | Add id and name attributes to workout filter controls | `id` and `name` attributes on the search, filter and sort controls |
+
+**Additional Milestone 2 work credited to Obida (2026-12-24):** the following session commits added personal
+workout ownership and Arabic search improvements, then polished the planner layout, background, loading copy,
+and disclosure animations.
+
+| Commit | Date | Message | What it changed |
+| --- | --- | --- | --- |
+| `5af7a38` | 2026-12-24 | Add personal workouts and Arabic search | Personal copies of sample workouts, owner-only edit/delete controls, client usernames, Arabic search |
+| `348dfc0` | 2026-12-24 | Compact workout planner and pin background | Compact collapsible planner and viewport-fixed background |
+| `a7a69c2` | 2026-12-24 | Polish loading copy and disclosure animations | Friendly English/Arabic loading copy, animated planner/library disclosures with reduced-motion support |
 
 ## Work that Git does not show
 
