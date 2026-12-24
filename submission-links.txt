@@ -9,7 +9,8 @@ Public GitHub repository URL:
 https://github.com/R4M1-06/trainova
 
 Submitted repository commit hash:
-8de23b3
+[Fill in only in the copy uploaded to Moodle: paste the full 40-character output of "git rev-parse HEAD".
+It is left blank in the repository because a committed file cannot contain its own commit hash.]
 
 Deployed React URL:
 https://trainova-sxe1.onrender.com

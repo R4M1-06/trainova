@@ -26,7 +26,7 @@ after that can take up to a minute; the app shows a "server may be waking up" me
 - **Authentication:** express-session with sessions stored in MongoDB (connect-mongo), HTTP-only
   session cookie, verified email, password reset and bcrypt password hashes (12 rounds)
 - **Security middleware:** helmet, allowlisted CORS plus explicit Origin checks, persistent MongoDB
-  rate limits, API compression and static-site security headers
+  rate limits and API compression; static-site security headers are defined in `render.yaml`
 - **Hosting:** Render (Static Site + Web Service)
 
 ## Project structure
@@ -35,7 +35,7 @@ after that can take up to a minute; the app shows a "server may be waking up" me
 trainova/            React client (Vite)
   src/api.js           all fetch calls to the API
   src/App.jsx          routes and the logged-in user state
-  src/pages/           WorkoutList, Login, Register, verification and password-reset flows, About
+  src/pages/           WorkoutList, Login, Register, email verification, password reset and change, About
   src/components/      Navbar, WorkoutCard, WorkoutForm, WorkoutPlanner, Field, Loading, LanguageToggle
   src/i18n/            English and Arabic text
 server/              Express API
@@ -53,18 +53,18 @@ render.yaml          Render Blueprint for both services
 ## Running locally
 
 Requirements: Node.js 22.12 or later and a MongoDB database (a free MongoDB Atlas cluster, or MongoDB
-installed locally at `mongodb://127.0.0.1:27017/trainova`). SMTP credentials are needed to register
-accounts and use email verification or password reset.
+installed locally at `mongodb://127.0.0.1:27017/trainova`). Email settings are optional: without them new
+accounts can be used straight away, but verification and password-reset emails are not sent.
 
 1. **API**
 
    ```sh
    cd server
    npm install
-   cp .env.example .env      # fill in MongoDB, session secret and SMTP settings
+   cp .env.example .env      # fill in MONGODB_URI and SESSION_SECRET; email settings are optional
    npm run seed              # optional: sample workouts owned by user "demo" (prints its password)
    npm run dev               # http://localhost:5000, restarts on file changes
-   npm test                  # focused password-policy tests
+   npm test                  # password policy (password.test.js) and rate-limit store (rateLimitStore.test.js)
    ```
 
 2. **Client** (in a second terminal)
@@ -92,17 +92,22 @@ Production build of the client: `npm run build` (output in `trainova/dist`), pre
 | `NODE_ENV` | production | `production` on Render: turns on `Secure`, `SameSite=None`, `Partitioned` cookies |
 | `PORT` | no | Port to listen on (Render sets it; defaults to 5000) |
 | `SEED_PASSWORD` | no | Password for the `demo` user created by `npm run seed` |
-| `SMTP_HOST` | yes for email flows | SMTP server hostname |
-| `SMTP_PORT` | yes for email flows | SMTP server port, commonly 587 or 465 |
+| `EMAIL_RELAY_URL` | for email by relay | HTTPS address that sends the email, e.g. a Google Apps Script web app. It receives a JSON `POST` with `secret`, `to`, `subject` and `text`, and must answer with JSON containing `ok: true` |
+| `EMAIL_RELAY_SECRET` | for email by relay | Shared secret sent with every relay request, so the relay can reject other callers |
+| `SMTP_HOST` | for email by SMTP | SMTP server hostname |
+| `SMTP_PORT` | no | SMTP server port, commonly 587 or 465. Defaults to 587 |
 | `SMTP_SECURE` | no | Set `true` for implicit TLS, commonly with port 465 |
-| `SMTP_USER` / `SMTP_PASSWORD` | yes for email flows | SMTP credentials |
-| `SMTP_FROM` | yes for email flows | Verified sender address |
+| `SMTP_USER` / `SMTP_PASSWORD` | for email by SMTP | SMTP credentials |
+| `SMTP_FROM` | for email by SMTP | Verified sender address |
+
+Account emails go through the relay when both `EMAIL_RELAY_*` values are set, otherwise through SMTP. With
+neither, new accounts are verified automatically and no emails are sent.
 
 **Client** (`trainova/.env`, or the static site's Environment settings on Render; read at build time):
 
 | Name | Required | Description |
 | --- | --- | --- |
-| `VITE_API_URL` | yes in production | URL of the API without `/api`, e.g. `https://trainova-api.onrender.com`. Leave empty locally |
+| `VITE_API_URL` | yes in production | URL of the API without `/api`, e.g. `https://trainova-api-rami.onrender.com`. Leave empty locally |
 
 `.env` files are git-ignored; only the `.env.example` templates are committed.
 
@@ -113,12 +118,13 @@ All responses are JSON. Workouts are returned with `id`, `exercise`, `date` (YYY
 
 | Method | Path | Auth | Success | Errors |
 | --- | --- | --- | --- | --- |
-| POST | `/api/auth/register` | – | 201 verification instructions | 400 invalid fields, 409 username/email taken, 429 |
+| POST | `/api/auth/register` | – | 201 verification instructions, or `{ message, user }` and logged in when email is not configured | 400 invalid fields, 409 username/email taken, 429, 503 email not delivered |
 | POST | `/api/auth/verify-email` | – | 200 verified | 400 invalid or expired token |
-| POST | `/api/auth/resend-verification` | – | 200 generic response | 429 |
-| POST | `/api/auth/login` | – | 200 `{ user }` | 400 missing fields, 401 wrong credentials, 429 |
+| POST | `/api/auth/resend-verification` | – | 200 generic response | 429, 503 email not configured |
+| POST | `/api/auth/login` | – | 200 `{ user }` | 400 missing fields, 401 wrong credentials, 403 email not verified, 429 |
 | POST | `/api/auth/password-reset` | – | 200 generic response | 429 |
 | POST | `/api/auth/password-reset/confirm` | – | 200 password changed | 400 invalid token or password |
+| POST | `/api/auth/password-change` | logged in | 204, all sessions of the account end | 400 wrong current password or invalid new password, 401 |
 | POST | `/api/auth/logout` | – | 204 | |
 | GET | `/api/auth/me` | – | 200 `{ user }` or `{ user: null }` | |
 | GET | `/api/workouts` | – | 200 `{ items, page, pageSize, total, hasMore }` | 400 invalid query |
@@ -141,7 +147,8 @@ demand, and performs filtering/searching in MongoDB rather than downloading the 
   and are hashed with bcrypt before saving. Verification/reset tokens are random, expire, and are stored
   only as hashes.
 - Existing accounts are kept verified during the one-time schema migration; new registrations require
-  email verification. Password reset increments a session version so existing logins expire.
+  email verification whenever email delivery is configured. Resetting or changing a password increments a
+  session version so existing logins expire.
 - Sessions are stored server-side in MongoDB. The browser only gets an `HttpOnly` cookie with a signed
   random id. A new session id is issued on login, and logout destroys the session and clears the cookie.
 - Ownership is enforced on the server: update and delete look the workout up with
@@ -151,7 +158,7 @@ demand, and performs filtering/searching in MongoDB rather than downloading the 
 - Requests that change data must be JSON (`415` otherwise) and include an exact allowlisted `Origin`.
 - Persistent MongoDB-backed limits apply globally (300 API requests per IP / 15 minutes), to
   registrations (8 / IP / hour), login (20 failed / IP / 15 minutes and 10 failed / account / hour),
-  and email actions (5 / IP / hour and 3 / address / hour).
+  and email actions (20 / IP / hour and 20 / address / hour).
 - MongoDB rate limits and sessions use the existing Mongoose connection. Workout list and status
   lookups have supporting indexes; API responses are compressed.
 - The workout log, exercise details, and usernames are public by design. Registration reports duplicate
@@ -169,8 +176,9 @@ demand, and performs filtering/searching in MongoDB rather than downloading the 
 2. **API (Web Service):** New > Web Service > this repository. Root directory `server`, build command
    `npm install`, start command `npm start`, health check path `/api/health`. Environment:
    `NODE_ENV=production`, `MONGODB_URI`, `SESSION_SECRET` (at least 32 random bytes), `CLIENT_ORIGIN` = the
-   static site URL (no trailing slash), and all `SMTP_*` settings. Keep SMTP credentials and database
-   credentials in Render's environment settings only.
+   static site URL (no trailing slash), and the email settings (`EMAIL_RELAY_URL` and `EMAIL_RELAY_SECRET`,
+   or the `SMTP_*` values). Keep the relay secret, SMTP credentials and database credentials in Render's
+   environment settings only.
 3. **Client (Static Site):** in the existing static site, add the environment variable `VITE_API_URL` =
    the API service URL, then redeploy so Vite builds it in. Keep the rewrite rule `/*` → `/index.html`.
 4. Optionally run `npm run seed` locally with `MONGODB_URI` pointing to Atlas to load the sample workouts.
@@ -185,7 +193,10 @@ example `app.example.com` and `api.example.com`) and set `CLIENT_ORIGIN`/`VITE_A
 
 The Render free API sleeps after inactivity. An uptime monitor can request `/api/health` every five
 minutes to reduce cold starts; this uses the API's health route, which is excluded from request limits.
-The static site is configured with CSP, frame, MIME-sniffing, referrer and permissions headers.
+
+The CSP, frame, MIME-sniffing, referrer and permissions headers for the static site are configured in
+`render.yaml` and apply to Blueprint deployments. A static site created by hand in the Render dashboard
+needs the same headers added in its settings.
 
 ## Submission archive
 
@@ -197,7 +208,8 @@ git archive --format=zip -o trainova.zip HEAD
 
 ## Contributions
 
-Based on the repository git history:
+Based on the repository git history. The commits behind each summary are listed in
+[contribution-summary.md](contribution-summary.md).
 
 - **Rami M.Y Alghreeb (`R4M1-06`, 2433727):**
   - *Milestone 1:* Built the initial React + Vite SPA prototype (`WorkoutList`, `WorkoutCard`, `Navbar`, `Field`, routing, mock data, Render config), added the weekly `WorkoutPlanner` and exercise library, designed the glassmorphism theme and responsive menu/modal, added English/Arabic internationalization (`LanguageContext`, `LanguageToggle`, `translations`), configured Render SPA fallback and assets, and prepared Milestone 1 submission docs.

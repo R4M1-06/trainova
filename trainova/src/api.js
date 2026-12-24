@@ -1,6 +1,6 @@
 // Every call to the Express API goes through this file.
 //
-// VITE_API_URL is the API's address, e.g. https://trainova-api.onrender.com (set at build time).
+// VITE_API_URL is the API's address, e.g. https://trainova-api-rami.onrender.com (set at build time).
 // When it is empty the app calls /api on its own origin; in development the Vite server forwards
 // those requests to the local API (see vite.config.js).
 const API_URL = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");

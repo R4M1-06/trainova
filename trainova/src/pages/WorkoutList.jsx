@@ -17,7 +17,7 @@ const scrollBehavior = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
 
 // user is the logged-in user, or null for a visitor (who can browse but not change anything).
-export default function WorkoutList({ user, onSessionExpired, initialPage, initialError }) {
+export default function WorkoutList({ user, onSessionExpired, initialPage, initialError, onClose }) {
   const { t, tx } = useLang();
 
   // --- state: data from the API
@@ -97,6 +97,9 @@ export default function WorkoutList({ user, onSessionExpired, initialPage, initi
     const timer = setTimeout(() => loadWorkouts(), query.trim() ? 250 : 0);
     return () => clearTimeout(timer);
   }, [loadWorkouts, initialPage, initialError, query]);
+
+  // Tell App when this page closes (see forgetInitialWorkouts in App.jsx).
+  useEffect(() => onClose, [onClose]);
 
   // --- derived data
   const isMine = useCallback((workout) => !!user && workout.owner?.id === user.id, [user]);
@@ -275,7 +278,7 @@ export default function WorkoutList({ user, onSessionExpired, initialPage, initi
       {loadState === "error" && (
         <div className="card empty" role="alert">
           <p>{t(loadError)}</p>
-          <button className="btn" type="button" onClick={loadWorkouts}>{t("list.retry")}</button>
+          <button className="btn" type="button" onClick={() => loadWorkouts()}>{t("list.retry")}</button>
         </div>
       )}
 

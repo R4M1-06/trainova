@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Link, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { useCallback, useEffect, useState } from "react";
+import { Link, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import Navbar from "./components/Navbar.jsx";
 import Loading from "./components/Loading.jsx";
 import WorkoutList from "./pages/WorkoutList.jsx";
@@ -25,7 +25,10 @@ function NotFound() {
 
 function AppShell() {
   const { t } = useLang();
-  const { pathname } = useLocation();
+  const { pathname, state } = useLocation();
+  const navigate = useNavigate();
+  // Set by the ChangePassword page when it sends the user to /login after a successful change.
+  const passwordChanged = Boolean(state?.passwordChanged);
   // user is the logged-in user ({ id, username, email }) or null for a visitor.
   const [user, setUser] = useState(null);
   const [checking, setChecking] = useState(true);
@@ -51,8 +54,24 @@ function AppShell() {
     return () => { active = false; };
   }, []);
 
+  // The list loaded above is only for the first visit. WorkoutList calls this when it closes, so the next
+  // visit loads fresh data instead of the workouts as they were before an add, edit or delete.
+  const forgetInitialWorkouts = useCallback(() => {
+    setInitialWorkoutPage(null);
+    setInitialWorkoutError("");
+  }, []);
+
   // A notice belongs to the page it was shown on.
   useEffect(() => setNotice(""), [pathname]);
+
+  // Changing the password ends the session on the server, so sign out here too and ask for a new login.
+  // The flag is then removed from the address history, so it is handled only once.
+  useEffect(() => {
+    if (!passwordChanged) return;
+    setUser(null);
+    setNotice("reset.success");
+    navigate("/login", { replace: true, state: null });
+  }, [passwordChanged, navigate]);
 
   function signIn(loggedInUser) {
     setUser(loggedInUser);
@@ -89,9 +108,9 @@ function AppShell() {
         ) : (
           <Routes>
             {/* key: start the list fresh when someone logs in or out */}
-            <Route path="/" element={<WorkoutList key={user?.id ?? "guest"} user={user} onSessionExpired={sessionExpired} initialPage={initialWorkoutPage} initialError={initialWorkoutError} />} />
+            <Route path="/" element={<WorkoutList key={user?.id ?? "guest"} user={user} onSessionExpired={sessionExpired} initialPage={initialWorkoutPage} initialError={initialWorkoutError} onClose={forgetInitialWorkouts} />} />
             <Route path="/about" element={<About />} />
-            <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login onSuccess={signIn} />} />
+            <Route path="/login" element={user && !passwordChanged ? <Navigate to="/" replace /> : <Login onSuccess={signIn} />} />
             <Route path="/register" element={user ? <Navigate to="/" replace /> : <Register onSuccess={signIn} />} />
             <Route path="/verify-email" element={<VerifyEmail />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />

@@ -9,7 +9,7 @@ services:
     buildCommand: npm install && npm run build
     staticPublishPath: dist
     envVars:
-      - key: VITE_API_URL # URL of the API web service, e.g. https://trainova-api.onrender.com (no trailing slash)
+      - key: VITE_API_URL # URL of the API web service, e.g. https://trainova-api-rami.onrender.com (no trailing slash)
         sync: false
     headers:
       - path: /*
@@ -58,6 +58,11 @@ services:
       - key: SESSION_SECRET
         generateValue: true
       - key: CLIENT_ORIGIN # URL of the static site, e.g. https://trainova-sxe1.onrender.com
+        sync: false
+      # Account emails: set both EMAIL_RELAY_* values, or the SMTP_* values. The relay is used first.
+      - key: EMAIL_RELAY_URL # HTTPS relay that sends the emails, e.g. a Google Apps Script web app
+        sync: false
+      - key: EMAIL_RELAY_SECRET # shared secret sent with every relay request
         sync: false
       - key: SMTP_HOST
         sync: false
