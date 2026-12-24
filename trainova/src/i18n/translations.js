@@ -92,7 +92,7 @@ export const translations = {
 
     "loading.session": "Connecting to Trainova…",
     "loading.workouts": "Loading workouts…",
-    "loading.slow": "The free server may be waking up. This can take up to a minute.",
+    "loading.slow": "We're getting your training space ready. This may take up to a minute—thanks for your patience.",
     "notice.close": "Dismiss",
 
     "about.title": "About Trainova",
@@ -273,7 +273,7 @@ export const translations = {
 
     "loading.session": "جارٍ الاتصال بـ Trainova…",
     "loading.workouts": "جارٍ تحميل التمارين…",
-    "loading.slow": "قد يكون الخادم المجاني قيد التشغيل، وقد يستغرق ذلك حتى دقيقة.",
+    "loading.slow": "نجهّز مساحة تدريبك. قد يستغرق ذلك حتى دقيقة—شكرًا لصبرك.",
     "notice.close": "إغلاق",
 
     "about.title": "حول Trainova",

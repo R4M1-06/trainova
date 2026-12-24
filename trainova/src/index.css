@@ -76,10 +76,11 @@ input:-webkit-autofill{-webkit-text-fill-color:#fff;box-shadow:0 0 0 100px rgba(
 .burger.open i:nth-child(1){transform:translateY(7px) rotate(45deg)}
 .burger.open i:nth-child(2){opacity:0}
 .burger.open i:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
-.menu{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows .4s cubic-bezier(.4,0,.2,1),opacity .3s ease,visibility 0s .4s}
-.menu.open{grid-template-rows:1fr;opacity:1;visibility:visible;transition-delay:0s}
+.menu,.disclosure-panel{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows .4s cubic-bezier(.4,0,.2,1),opacity .3s ease,padding-top .4s ease,visibility 0s .4s}
+.menu.open,.disclosure-panel.open{grid-template-rows:1fr;opacity:1;visibility:visible;transition-delay:0s}
 .menu-inner{min-height:0;overflow:hidden;display:flex;flex-wrap:wrap;gap:8px;padding:0 14px}
 .menu.open .menu-inner{padding-bottom:14px}
+.disclosure-panel-inner{min-height:0;overflow:hidden}
 .nav a{border-radius:999px;color:#fff;transition:background .2s,transform .2s;cursor:pointer}
 .nav a:hover{background:rgba(255,255,255,.2);transform:translateY(-2px)}
 .nav a.active{background:linear-gradient(180deg,rgba(255,150,210,.75),rgba(170,90,255,.6));color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
@@ -181,7 +182,7 @@ a.btn{display:inline-block;text-decoration:none;margin-top:12px}
 .planner-toggle{flex:none;display:grid;place-items:center;width:40px;min-height:40px;padding:0;border:1px solid var(--line);border-radius:50%;background:rgba(255,255,255,.1);color:#fff;cursor:pointer}
 .planner-chevron{transition:transform .25s ease}
 .planner-chevron.open{transform:rotate(180deg)}
-.planner-content{margin-top:14px}
+.planner-content.open{padding-top:14px}
 .planner-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:12px}
 .segmented{display:inline-flex;flex-wrap:wrap;gap:2px;padding:3px;border-radius:999px;border:1px solid var(--line);background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.06));box-shadow:inset 0 1px 0 rgba(255,255,255,.45)}
 .segmented button{min-height:34px;padding:0 14px;border:0;border-radius:999px;background:transparent;color:rgba(255,255,255,.75);font:inherit;font-size:.9rem;font-weight:700;cursor:pointer;transition:color .2s,background .2s}
@@ -219,11 +220,11 @@ a.btn{display:inline-block;text-decoration:none;margin-top:12px}
 .rest-panel svg{flex:none;color:var(--cool)}
 .rest-panel p{margin:2px 0 0}
 .library{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
-.library summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:36px;font-weight:800;font-size:1.05rem;cursor:pointer;list-style:none;border-radius:10px}
-.library summary::-webkit-details-marker{display:none}
-.library summary:focus-visible{outline:2px solid #fff;outline-offset:3px}
-.library .chevron{transition:transform .25s ease}
-.library[open] .chevron{transform:rotate(180deg)}
+.library-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:36px;padding:0;border:0;border-radius:10px;background:transparent;color:inherit;font:inherit;font-weight:800;font-size:1.05rem;text-align:start;cursor:pointer}
+.library-toggle:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.library-toggle .chevron{transition:transform .25s ease}
+.library-toggle[aria-expanded="true"] .chevron{transform:rotate(180deg)}
+.library-content.open{padding-top:12px}
 .load-more{display:block;margin:20px auto 0}
 @media (max-width:700px){
   #page-background{background-position:center top;background-attachment:fixed}
@@ -231,6 +232,7 @@ a.btn{display:inline-block;text-decoration:none;margin-top:12px}
   .nav{top:8px}
 }
 @media (prefers-reduced-transparency:reduce){.card,.nav,.modal-card{background:rgba(40,22,80,.94);-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media (prefers-reduced-motion:reduce){.menu,.menu.open,.disclosure-panel,.disclosure-panel.open,.burger i,.planner-chevron,.library-toggle .chevron{transition:none}}
 .filter-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
 .filter-chip{min-height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.08);color:#fff;font:inherit;font-size:.88rem;font-weight:600;cursor:pointer;transition:background .2s}
 .filter-chip:hover{background:rgba(255,255,255,.16)}

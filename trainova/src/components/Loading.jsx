@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import { useLang } from "../i18n/LanguageContext.jsx";
 
-// Loading message. After a few seconds it explains that the free Render server may be waking up,
-// which can take up to a minute after a period without visitors.
+// After a few seconds, reassure the user that an initial connection after inactivity may take a minute.
 export default function Loading({ label }) {
   const { t } = useLang();
   const [slow, setSlow] = useState(false);

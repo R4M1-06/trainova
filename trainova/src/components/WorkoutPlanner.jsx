@@ -49,6 +49,7 @@ export default function WorkoutPlanner() {
   const [day, setDay] = useState(today);
   const [library, setLibrary] = useState("all");
   const [plannerExpanded, setPlannerExpanded] = useState(false);
+  const [libraryExpanded, setLibraryExpanded] = useState(false);
   const weekRef = useRef(null);
 
   // On narrow screens the week is a swipeable strip: start with the selected day (today) centred.
@@ -89,72 +90,92 @@ export default function WorkoutPlanner() {
         </button>
       </div>
 
-      <div id="planner-content" className="planner-content" hidden={!plannerExpanded}>
-        <div className="planner-head">
-          <div className="segmented" role="group" aria-label={t("planner.split")}>
-            {splitNames.map((name) => (
-              <button key={name} type="button" aria-pressed={split === name} onClick={() => chooseSplit(name)}>
-                {tx("split", name)}
-              </button>
-            ))}
+      <div
+        id="planner-content"
+        className={`disclosure-panel planner-content${plannerExpanded ? " open" : ""}`}
+        aria-hidden={!plannerExpanded}
+      >
+        <div className="disclosure-panel-inner planner-content-inner">
+          <div className="planner-head">
+            <div className="segmented" role="group" aria-label={t("planner.split")}>
+              {splitNames.map((name) => (
+                <button key={name} type="button" aria-pressed={split === name} onClick={() => chooseSplit(name)}>
+                  {tx("split", name)}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
 
-        {/* One tile per weekday showing that day's session; today is marked with a dot. */}
-        <div className="week" ref={weekRef} role="group" aria-label={t("planner.week")}>
-          {weekdays.map((name, index) => {
-            const session = splits[split][name];
-            const rest = session.muscles.length === 0;
-            return (
-              <button key={name} type="button" className={`day-tile${rest ? " rest" : ""}`}
-                aria-pressed={day === name} onClick={() => setDay(name)}>
-                <span className="day-name">
-                  {shortDayName(index, lang)}
-                  {name === today && <span className="today-dot"><span className="sr-only">{t("planner.today")}</span></span>}
-                </span>
-                <span className="session">{rest ? t("planner.restShort") : tx("plan", session.title)}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="plan-day" aria-live="polite">
-          <div className="plan-day-head">
-            <h3>{tx("day", day)}</h3>
-            {!isRest && <span className="session-chip">{tx("plan", plan.title)}</span>}
-            {day === today && <span className="today-chip">{t("planner.today")}</span>}
+          {/* One tile per weekday showing that day's session; today is marked with a dot. */}
+          <div className="week" ref={weekRef} role="group" aria-label={t("planner.week")}>
+            {weekdays.map((name, index) => {
+              const session = splits[split][name];
+              const rest = session.muscles.length === 0;
+              return (
+                <button key={name} type="button" className={`day-tile${rest ? " rest" : ""}`}
+                  aria-pressed={day === name} onClick={() => setDay(name)}>
+                  <span className="day-name">
+                    {shortDayName(index, lang)}
+                    {name === today && <span className="today-dot"><span className="sr-only">{t("planner.today")}</span></span>}
+                  </span>
+                  <span className="session">{rest ? t("planner.restShort") : tx("plan", session.title)}</span>
+                </button>
+              );
+            })}
           </div>
-          {isRest ? (
-            <div className="rest-panel">
-              <Icon path={moonIcon} size={22} />
-              <div>
-                <strong>{t("planner.rest")}</strong>
-                <p className="muted">{t("planner.restNote")}</p>
+
+          <div className="plan-day" aria-live="polite">
+            <div className="plan-day-head">
+              <h3>{tx("day", day)}</h3>
+              {!isRest && <span className="session-chip">{tx("plan", plan.title)}</span>}
+              {day === today && <span className="today-chip">{t("planner.today")}</span>}
+            </div>
+            {isRest ? (
+              <div className="rest-panel">
+                <Icon path={moonIcon} size={22} />
+                <div>
+                  <strong>{t("planner.rest")}</strong>
+                  <p className="muted">{t("planner.restNote")}</p>
+                </div>
+              </div>
+            ) : (
+              <div className="muscle-groups">
+                {plan.muscles.map((name) => <MuscleGroup key={name} name={name} />)}
+              </div>
+            )}
+          </div>
+
+          <div className="library">
+            <button
+              className="library-toggle"
+              type="button"
+              aria-expanded={libraryExpanded}
+              aria-controls="library-content"
+              onClick={() => setLibraryExpanded((expanded) => !expanded)}
+            >
+            {t("planner.library")}
+              <Icon path={chevronIcon} size={18} className="chevron" />
+            </button>
+            <div
+              id="library-content"
+              className={`disclosure-panel library-content${libraryExpanded ? " open" : ""}`}
+              aria-hidden={!libraryExpanded}
+            >
+              <div className="disclosure-panel-inner">
+                <div className="filter-chips" role="group" aria-label={t("planner.muscle")}>
+                  {["all", ...muscleNames].map((name) => (
+                    <button key={name} type="button" className="filter-chip" aria-pressed={library === name} onClick={() => setLibrary(name)}>
+                      {name === "all" ? t("list.all") : tx("muscle", name)}
+                    </button>
+                  ))}
+                </div>
+                <div className="muscle-groups">
+                  {libraryMuscles.map((name) => <MuscleGroup key={name} name={name} />)}
+                </div>
               </div>
             </div>
-          ) : (
-            <div className="muscle-groups">
-              {plan.muscles.map((name) => <MuscleGroup key={name} name={name} />)}
-            </div>
-          )}
+          </div>
         </div>
-
-        <details className="library">
-          <summary>
-            {t("planner.library")}
-            <Icon path={chevronIcon} size={18} className="chevron" />
-          </summary>
-          <div className="filter-chips" role="group" aria-label={t("planner.muscle")}>
-            {["all", ...muscleNames].map((name) => (
-              <button key={name} type="button" className="filter-chip" aria-pressed={library === name} onClick={() => setLibrary(name)}>
-                {name === "all" ? t("list.all") : tx("muscle", name)}
-              </button>
-            ))}
-          </div>
-          <div className="muscle-groups">
-            {libraryMuscles.map((name) => <MuscleGroup key={name} name={name} />)}
-          </div>
-        </details>
       </div>
     </section>
   );

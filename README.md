@@ -16,7 +16,7 @@ the same exercise. The interface is available in English and Arabic (right-to-le
 | API base URL | https://trainova-api-rami.onrender.com/api |
 
 The API runs on Render's free plan, which sleeps after 15 minutes without traffic. The first request
-after that can take up to a minute; the app shows a "server may be waking up" message meanwhile.
+after that can take up to a minute; the app displays a brief status message while the service starts.
 
 ## Technologies
 
