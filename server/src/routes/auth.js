@@ -107,30 +107,24 @@ router.post("/register", registrationLimiter, async (req, res) => {
   if (Object.keys(fields).length) {
     return res.status(400).json({ error: "Please correct the highlighted fields.", fields });
   }
+  if (!emailIsConfigured()) {
+    return res.status(503).json({
+      error: "Email verification is not configured.",
+      code: "email_not_configured",
+    });
+  }
 
   const token = newToken();
   user.passwordHash = await hashPassword(password);
-  if (emailIsConfigured()) {
-    user.emailVerificationTokenHash = tokenHash(token);
-    user.emailVerificationExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
-  } else {
-    user.emailVerified = true;
-  }
+  user.emailVerificationTokenHash = tokenHash(token);
+  user.emailVerificationExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
   await user.save();
-  if (emailIsConfigured()) {
-    await sendAccountEmail(
-      user.email,
-      "Verify your Trainova email",
-      `Verify your email within 24 hours: ${clientLink("/verify-email", token)}`
-    );
-    res.status(201).json({ message: "Check your email to verify your account." });
-  } else {
-    await startUserSession(req, user);
-    res.status(201).json({
-      message: "Account created.",
-      user,
-    });
-  }
+  await sendAccountEmail(
+    user.email,
+    "Verify your Trainova email",
+    `Verify your email within 24 hours: ${clientLink("/verify-email", token)}`
+  );
+  res.status(201).json({ message: "Check your email to verify your account." });
 });
 
 // POST /api/auth/login  { identifier, password }  (identifier = username or email) -> 200 { user }

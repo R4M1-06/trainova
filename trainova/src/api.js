@@ -4,6 +4,8 @@
 // When it is empty the app calls /api on its own origin; in development the Vite server forwards
 // those requests to the local API (see vite.config.js).
 const API_URL = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
+const REQUEST_TIMEOUT_MS = 45_000;
+const REGISTRATION_TIMEOUT_MS = 120_000;
 
 // A failed request. status is the HTTP status (0 when the server could not be reached) and
 // fields maps a form field to the server's message for it.
@@ -16,10 +18,10 @@ export class ApiError extends Error {
   }
 }
 
-async function request(method, path, body) {
+async function request(method, path, body, timeoutMs = REQUEST_TIMEOUT_MS) {
   let response;
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 45_000);
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
     response = await fetch(`${API_URL}/api${path}`, {
       method,
@@ -44,7 +46,7 @@ async function request(method, path, body) {
 
 export const api = {
   me: () => request("GET", "/auth/me"),
-  register: (values) => request("POST", "/auth/register", values),
+  register: (values) => request("POST", "/auth/register", values, REGISTRATION_TIMEOUT_MS),
   resendVerification: (email) => request("POST", "/auth/resend-verification", { email }),
   verifyEmail: (token) => request("POST", "/auth/verify-email", { token }),
   login: (identifier, password) => request("POST", "/auth/login", { identifier, password }),

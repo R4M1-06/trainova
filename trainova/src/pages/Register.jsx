@@ -11,6 +11,7 @@ const MIN_PASSWORD = 12;
 
 // Turns the server's field errors into translation keys.
 function serverFieldErrors(error) {
+  if (error.code === "email_not_configured") return { form: "err.emailNotConfigured" };
   const keys = {};
   if (error.status === 409) {
     if (error.fields.username) keys.username = "err.usernameTaken";
@@ -29,6 +30,7 @@ export default function Register({ onSuccess }) {
   const [form, setForm] = useState({ username: "", email: "", password: "", confirm: "" });
   const [errors, setErrors] = useState({});
   const [pending, setPending] = useState(false);
+  const [pendingSlow, setPendingSlow] = useState(false);
   const [emailSent, setEmailSent] = useState(false);
   const [deliveryFailed, setDeliveryFailed] = useState(false);
   const [resending, setResending] = useState(false);
@@ -47,8 +49,9 @@ export default function Register({ onSuccess }) {
     if (Object.keys(err).length) return;
 
     setPending(true);
+    setPendingSlow(false);
+    const pendingTimer = setTimeout(() => setPendingSlow(true), 5_000);
     try {
-      // When email delivery is unavailable, the server creates and signs in the account immediately.
       const result = await api.register({
         username: form.username.trim(),
         email: form.email.trim(),
@@ -69,6 +72,9 @@ export default function Register({ onSuccess }) {
       }
       setErrors(serverFieldErrors(error));
       setPending(false);
+    } finally {
+      clearTimeout(pendingTimer);
+      setPendingSlow(false);
     }
   }
 
@@ -109,6 +115,7 @@ export default function Register({ onSuccess }) {
         <Field label={t("reg.password")} name="password" type="password" autoComplete="new-password" value={form.password} onChange={change} error={errors.password} />
         <Field label={t("reg.confirm")} name="confirm" type="password" autoComplete="new-password" value={form.confirm} onChange={change} error={errors.confirm} />
         {errors.form && <p className="error" role="alert">{t(errors.form)}</p>}
+        {pendingSlow && <p className="muted" role="status">{t("reg.pendingSlow")}</p>}
         <button className="btn" disabled={pending}>{pending ? t("reg.pending") : t("reg.submit")}</button>
       </form>
       <p>{t("reg.haveAccount")} <Link to="/login">{t("reg.login")}</Link></p>

@@ -11,6 +11,7 @@ import ForgotPassword from "./pages/ForgotPassword.jsx";
 import ResetPassword from "./pages/ResetPassword.jsx";
 import ChangePassword from "./pages/ChangePassword.jsx";
 import { api, errorKey } from "./api.js";
+import { getExampleWorkoutsPage } from "./data/exampleWorkouts.js";
 import { LanguageProvider, useLang } from "./i18n/LanguageContext.jsx";
 
 function NotFound() {
@@ -46,7 +47,9 @@ function AppShell() {
       const currentUser = session.status === "fulfilled" && session.value?.user ? session.value.user : null;
       setUser(currentUser);
       try {
-        const workouts = await api.listWorkouts(currentUser ? { owner: "mine" } : {});
+        const workouts = currentUser
+          ? await api.listWorkouts({ owner: "mine" })
+          : getExampleWorkoutsPage();
         if (!active) return;
         if (workouts && Array.isArray(workouts.items)) {
           setInitialWorkoutPage(workouts);

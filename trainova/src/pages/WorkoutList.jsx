@@ -6,6 +6,7 @@ import WorkoutPlanner from "../components/WorkoutPlanner.jsx";
 import Loading from "../components/Loading.jsx";
 import { api, errorKey } from "../api.js";
 import { MUSCLES } from "../data/workoutOptions.js";
+import { getExampleWorkoutsPage } from "../data/exampleWorkouts.js";
 import { useLang } from "../i18n/LanguageContext.jsx";
 
 const statuses = ["all", "progress", "plateau", "deload"];
@@ -58,7 +59,7 @@ export default function WorkoutList({ user, onSessionExpired, initialPage, initi
     if (append) setLoadingMore(true);
     else setLoadState("loading");
     try {
-      const result = await api.listWorkouts({
+      const filters = {
         page: nextPage,
         pageSize,
         q: query.trim(),
@@ -66,8 +67,10 @@ export default function WorkoutList({ user, onSessionExpired, initialPage, initi
         muscle,
         status,
         sort,
-        owner: user && owner === "mine" ? "mine" : "all",
-      });
+      };
+      const result = user
+        ? await api.listWorkouts({ ...filters, owner: owner === "mine" ? "mine" : "all" })
+        : getExampleWorkoutsPage(filters);
       if (request !== requestId.current) return;
       setWorkouts((current) => append ? [...current, ...result.items] : result.items);
       setTotal(result.total);

@@ -16,7 +16,8 @@ the same exercise. The interface is available in English and Arabic (right-to-le
 | API base URL | https://trainova-api-rami.onrender.com/api |
 
 The API runs on Render's free plan, which sleeps after 15 minutes without traffic. The first request
-after that can take up to a minute; the app displays a brief status message while the service starts.
+after that can take up to a minute. Account creation allows up to two minutes for the API to wake and
+attempt email delivery, and displays a status message while it waits.
 
 ## Technologies
 
@@ -52,19 +53,19 @@ render.yaml          Render Blueprint for both services
 
 ## Running locally
 
-Requirements: Node.js 22.12 or later and a MongoDB database (a free MongoDB Atlas cluster, or MongoDB
-installed locally at `mongodb://127.0.0.1:27017/trainova`). Email settings are optional: without them new
-accounts can be used straight away, but verification and password-reset emails are not sent.
+Requirements: Node.js 22.12 or later, a MongoDB database (a free MongoDB Atlas cluster, or MongoDB
+installed locally at `mongodb://127.0.0.1:27017/trainova`), and a configured email relay or SMTP provider.
+Account creation is rejected until verification email delivery is configured.
 
 1. **API**
 
    ```sh
    cd server
    npm install
-   cp .env.example .env      # fill in MONGODB_URI and SESSION_SECRET; email settings are optional
+   cp .env.example .env      # fill in MONGODB_URI, SESSION_SECRET, and email provider settings
    npm run seed              # optional: sample workouts owned by user "demo" (prints its password)
    npm run dev               # http://localhost:5000, restarts on file changes
-   npm test                  # password policy (password.test.js) and rate-limit store (rateLimitStore.test.js)
+   npm test                  # password, rate-limit, and email relay tests
    ```
 
 2. **Client** (in a second terminal)
@@ -92,7 +93,7 @@ Production build of the client: `npm run build` (output in `trainova/dist`), pre
 | `NODE_ENV` | production | `production` on Render: turns on `Secure`, `SameSite=None`, `Partitioned` cookies |
 | `PORT` | no | Port to listen on (Render sets it; defaults to 5000) |
 | `SEED_PASSWORD` | no | Password for the `demo` user created by `npm run seed` |
-| `EMAIL_RELAY_URL` | for email by relay | HTTPS address that sends the email, e.g. a Google Apps Script web app. It receives a JSON `POST` with `secret`, `to`, `subject` and `text`, and must answer with JSON containing `ok: true` |
+| `EMAIL_RELAY_URL` | required for relay | HTTPS address that sends the email, e.g. a Google Apps Script web app. It receives a JSON `POST` with `secret`, `to`, `subject` and `text`, and must answer with JSON containing `ok: true` |
 | `EMAIL_RELAY_SECRET` | for email by relay | Shared secret sent with every relay request, so the relay can reject other callers |
 | `SMTP_HOST` | for email by SMTP | SMTP server hostname |
 | `SMTP_PORT` | no | SMTP server port, commonly 587 or 465. Defaults to 587 |
@@ -100,8 +101,9 @@ Production build of the client: `npm run build` (output in `trainova/dist`), pre
 | `SMTP_USER` / `SMTP_PASSWORD` | for email by SMTP | SMTP credentials |
 | `SMTP_FROM` | for email by SMTP | Verified sender address |
 
-Account emails go through the relay when both `EMAIL_RELAY_*` values are set, otherwise through SMTP. With
-neither, new accounts are verified automatically and no emails are sent.
+Account emails go through the relay when both `EMAIL_RELAY_*` values are set, otherwise through SMTP.
+At least one complete provider configuration is required before registration will create an account;
+without one, registration returns `503` instead of silently verifying an account without sending email.
 
 **Client** (`trainova/.env`, or the static site's Environment settings on Render; read at build time):
 
@@ -118,7 +120,7 @@ All responses are JSON. Workouts are returned with `id`, `exercise`, `date` (YYY
 
 | Method | Path | Auth | Success | Errors |
 | --- | --- | --- | --- | --- |
-| POST | `/api/auth/register` | – | 201 verification instructions, or `{ message, user }` and logged in when email is not configured | 400 invalid fields, 409 username/email taken, 429, 503 email not delivered |
+| POST | `/api/auth/register` | – | 201 verification instructions | 400 invalid fields, 409 username/email taken, 429, 503 email not configured or not delivered |
 | POST | `/api/auth/verify-email` | – | 200 verified | 400 invalid or expired token |
 | POST | `/api/auth/resend-verification` | – | 200 generic response | 429, 503 email not configured |
 | POST | `/api/auth/login` | – | 200 `{ user }` | 400 missing fields, 401 wrong credentials, 403 email not verified, 429 |
@@ -150,7 +152,7 @@ once; deleting one does not recreate it. The public demo workouts remain owned b
   and are hashed with bcrypt before saving. Verification/reset tokens are random, expire, and are stored
   only as hashes.
 - Existing accounts are kept verified during the one-time schema migration; new registrations require
-  email verification whenever email delivery is configured. Resetting or changing a password increments a
+  email verification. Resetting or changing a password increments a
   session version so existing logins expire.
 - Sessions are stored server-side in MongoDB. The browser only gets an `HttpOnly` cookie with a signed
   random id. A new session id is issued on login, and logout destroys the session and clears the cookie.
