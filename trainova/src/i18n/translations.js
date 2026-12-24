@@ -170,6 +170,8 @@ export const translations = {
     "form.cancel": "Cancel",
 
     "planner.title": "Workout planner",
+    "planner.expand": "Show planner",
+    "planner.collapse": "Hide planner",
     "planner.split": "Split",
     "planner.week": "Days of the week",
     "planner.today": "Today",
@@ -349,6 +351,8 @@ export const translations = {
     "form.cancel": "إلغاء",
 
     "planner.title": "مخطط التمارين",
+    "planner.expand": "عرض المخطط",
+    "planner.collapse": "إخفاء المخطط",
     "planner.split": "نظام التقسيم",
     "planner.week": "أيام الأسبوع",
     "planner.today": "اليوم",
